@@ -1,4 +1,4 @@
-const CACHE_NAME = 'imago-shell-v12';
+const CACHE_NAME = 'imago-shell-v13';
 // Only the launcher shell is precached. Every other page is cached the
 // first time it's opened online (see the fetch handler's runtime cache),
 // so an install stays small no matter how many prototypes pile up here.
@@ -62,28 +62,26 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Network-first for every same-origin GET, not just navigations -- a
-  // cache-first strategy here meant a script/data file, once cached, was
-  // served stale forever regardless of how many times it changed on the
-  // server (the only way back to fresh was bumping CACHE_NAME, easy to
-  // forget). Falling back to cache only when the network is unavailable
-  // keeps offline support while making freshness-when-online the default.
-  event.respondWith(
-    fetch(request)
-      .then(response => {
-        if (response && response.status === 200 && response.type === 'basic') {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-        }
-        return response;
-      })
-      .catch(async () => {
-        const cached = await caches.match(request);
-        if (cached) return cached;
-        if (request.mode === 'navigate') {
-          return (await caches.match('./offline.html')) || caches.match('./index.html');
-        }
-        return Response.error();
-      })
-  );
+  // Cache first, refreshed in the background: pages and scripts open instantly from the
+  // saved copy (all data is local anyway), and the newest version is fetched behind it for
+  // the next open. A page not saved yet comes from the network and is saved for next time.
+  // Offline works the same way.
+  event.respondWith((async () => {
+    const cached = await caches.match(request, { ignoreSearch: request.mode === 'navigate' });
+    const refresh = fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(response => {
+      if (response && response.status === 200 && response.type === 'basic') {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+      }
+      return response;
+    });
+    event.waitUntil(refresh.catch(() => {}));
+    if (cached) return cached;
+    try { return await refresh; } catch {
+      if (request.mode === 'navigate') {
+        return (await caches.match('./offline.html')) || (await caches.match('./index.html')) || Response.error();
+      }
+      return Response.error();
+    }
+  })());
 });

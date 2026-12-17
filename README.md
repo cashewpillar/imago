@@ -28,9 +28,11 @@ node scripts/register-html.js
 
 The service worker precaches only the launcher shell (`index.html`, `archive.html`, `seldom.html` + shared css/js/icons). Every prototype page is cached the first time it's opened online — so an install stays small as pages pile up here, and a tester never pulls the whole playground at once.
 
-A page you've never opened isn't available offline. Opening it offline serves `offline.html` (a "visit once online" message), not the page. Once opened online, it works offline like the rest.
+Pages and scripts open from the saved copy first and are refreshed behind it, so a change you deploy shows up on the next open after that, not the one that fetched it. A page you've never opened isn't available offline. Opening it offline serves `offline.html` (a "visit once online" message), not the page. Once opened online, it works offline like the rest.
 
 Bump `CACHE_NAME` in `sw.js` to force every client to drop its cache.
+
+Fonts are self-hosted in `fonts/` (see its README), so no page waits on Google Fonts. Link `fonts/fonts.css` (or `../fonts/fonts.css` from a subfolder) instead of a Google Fonts URL, and keep scripts local too: an external script blocks the page.
 
 ## Next: public testing
 
