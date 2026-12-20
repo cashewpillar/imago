@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workouts</title>
+<script src="scripts/dexie.min.js"></script>
+<script src="exercises-data.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  color-scheme:light;
+  --bg:#f8f7f4;--surface:#fff;--border:#e2e0d8;--border-strong:#c8c5bb;
+  --text:#1a1917;--text-muted:#6b6860;--text-faint:#9c9a94;
+  --accent:#c2410c;--accent-soft:#ffedd5;--hot:#ea580c;--danger:#b3372f;
+  --r:8px;--rl:12px;
+}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh;min-height:100dvh}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+input,textarea,select{font-family:inherit;font-size:16px;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:9px 10px;width:100%}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+textarea{resize:vertical;min-height:44px}
+
+header{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--border)}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px}
+.bar h1{font-size:17px;font-weight:600;letter-spacing:-.3px}
+.icon-btn{background:none;border:1px solid var(--border);border-radius:var(--r);width:40px;height:40px;font-size:20px;line-height:1;color:var(--text-muted)}
+.icon-btn:active{background:var(--bg)}
+.tabs{display:flex;gap:4px;padding:0 16px 10px;max-width:560px;margin:0 auto}
+.tab{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:7px 0;font-weight:500;color:var(--text-muted)}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+main{max-width:560px;margin:0 auto;padding:16px 16px 64px;display:flex;flex-direction:column;gap:20px}
+main>section[hidden]{display:none}
+.view{display:flex;flex-direction:column;gap:20px}
+.view[hidden]{display:none}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:16px}
+.lbl{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);margin-bottom:8px}
+.empty{color:var(--text-faint);text-align:center;padding:24px 0}
+.muted{color:var(--text-muted)}
+.link{background:none;border:0;color:var(--accent);font-size:13px;padding:4px 0}
+
+.datebar{display:flex;align-items:center;gap:8px}
+.datebar .nav{flex:0 0 40px}
+.datebar .dl{flex:1;text-align:center;font-weight:600;font-size:16px;letter-spacing:-.2px}
+.datebar .dl small{display:block;font-weight:400;font-size:12px;color:var(--text-muted)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips:empty{display:none}
+.chip{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip:active{opacity:.85}
+
+.map-wrap{max-width:300px;margin:0 auto}
+svg.map{width:100%;height:auto;display:block}
+svg.map .base-line{fill:#d4d4d8;stroke:#d4d4d8;stroke-width:3;stroke-linejoin:round}
+svg.map .base-fill{fill:#fafaf9}
+svg.map .reg{fill:#f4f4f5;stroke:#d4d4d8;stroke-width:1.5;stroke-linejoin:round}
+svg.map .reg.done{fill:#fed7aa;stroke:#fdba74}
+svg.map .reg.on{fill:var(--hot);stroke:#c2410c}
+svg.map.inter .reg{cursor:pointer}
+svg.map.inter .reg:hover{fill:#fdba74}
+svg.map.inter .reg.on:hover{fill:var(--hot)}
+svg.map .reg:focus{outline:none}
+svg.map .reg:focus-visible{stroke:var(--accent);stroke-width:3}
+svg.map text{font-size:11px;fill:var(--text-faint);text-anchor:middle;letter-spacing:.06em;text-transform:uppercase}
+svg.map:not(.inter){pointer-events:none}
+.partchips{margin-top:12px;justify-content:center}
+.part-note{text-align:center;color:var(--text-muted);font-size:13px;margin-top:8px;min-height:20px}
+
+.exc{display:block;background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:12px;margin-bottom:10px;cursor:pointer}
+.exc:active{background:var(--bg)}
+.exc-open{display:block;width:100%;text-align:left;background:none;border:0;padding:0}
+.exc-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px}
+.exc-name{font-weight:600;font-size:15px;letter-spacing:-.1px}
+.exc-done{font-size:12px;color:var(--accent);font-weight:600;white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;padding:1px 8px;border-radius:999px;background:#f4f4f5;color:var(--text-muted)}
+.tag.hot{background:var(--accent-soft);color:var(--accent)}
+.glyph{background:#fff;border-radius:var(--r);margin:6px 0 2px}
+.glyph svg{width:100%;height:auto;display:block}
+.gmode{display:inline-flex;margin-top:6px;border:1px solid var(--border);border-radius:999px;overflow:hidden;background:var(--bg)}
+.gmode button{background:none;border:0;padding:3px 11px;font-size:12px;color:var(--text-muted)}
+.gmode button.on{background:var(--accent);color:#fff}
+/* Animate mode: both poses share one frame and one ground line, cross-fading in a loop.
+   Reduced motion never matches this block, so it stays side by side. */
+@media (prefers-reduced-motion:no-preference){
+  .gm-anim .glyph .gf,.gm-anim .glyph .pose-start,.gm-anim .glyph .pose-end{transform:translate(110px,0)}
+  .gm-anim .glyph .gf2,.gm-anim .glyph .ga{display:none}
+  .gm-anim .glyph .pose-start{animation:gl-a 1.6s ease-in-out infinite}
+  .gm-anim .glyph .pose-end{animation:gl-b 1.6s ease-in-out infinite}
+  @keyframes gl-a{0%,25%{opacity:1}50%,75%{opacity:0}100%{opacity:1}}
+  @keyframes gl-b{0%,25%{opacity:0}50%,75%{opacity:1}100%{opacity:0}}
+}
+.glyph.fallback{display:flex;align-items:center;gap:12px;padding:8px;background:#fafaf9;border:1px dashed var(--border-strong)}
+.glyph.fallback .map-wrap{flex:0 0 96px}
+.glyph.fallback p{font-size:13px;color:var(--text-muted)}
+
+.hist-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px}
+.hist-head .lbl{margin:0}
+.tot{font-size:12px;color:var(--text-muted)}
+.entry{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px;margin-bottom:6px}
+.entry:active{background:var(--bg)}
+.e-main{flex:1;min-width:0}
+.e-name{font-weight:600}
+.e-note{font-size:13px;color:var(--text-muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.e-amt{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+
+.week{display:flex;flex-direction:column;gap:6px}
+.wrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px}
+.wrow:active{background:var(--bg)}
+.wrow.today{border-color:var(--accent)}
+.wday{flex:0 0 52px}
+.wday b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);font-weight:600}
+.wday span{font-size:18px;font-weight:600;letter-spacing:-.3px}
+.wmain{flex:1;min-width:0}
+.wsum{font-size:13px}
+.wparts{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.wparts .tag{font-size:11px;padding:0 7px}
+.wnone{color:var(--text-faint)}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:10px 12px}
+.stat b{display:block;font-size:20px;font-weight:600;letter-spacing:-.02em}
+.stat span{font-size:12px;color:var(--text-muted)}
+
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mh{text-align:center;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-faint);padding-bottom:2px}
+.mcell{aspect-ratio:1;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:4px 6px;text-align:left}
+.mcell.pad{background:none;border:0}
+.mcell .n{font-size:13px;font-weight:600}
+.mcell .s{font-size:10px;color:var(--text);opacity:.75;align-self:flex-end}
+.mcell.l1{background:#ffedd5;border-color:#fed7aa}
+.mcell.l2{background:#fdba74;border-color:#fb923c}
+.mcell.l3{background:#fb923c;border-color:#ea580c}
+.mcell.today{outline:2px solid var(--accent);outline-offset:-1px}
+
+dialog{margin:auto;border:1px solid var(--border-strong);border-radius:var(--rl);padding:18px;width:min(94vw,440px);max-height:92dvh;overflow-y:auto;background:var(--surface);color:var(--text)}
+dialog::backdrop{background:rgba(26,25,23,.4)}
+dialog h2{font-size:16px;font-weight:600;margin-bottom:4px}
+.dhead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+.dhead .icon-btn{width:34px;height:34px;font-size:16px;flex:0 0 auto}
+.field{margin-top:12px}
+.row{display:flex;gap:8px;margin-top:12px}
+.row>*{flex:1;min-width:0}
+.row label{display:block;font-size:12px;color:var(--text-muted);margin-bottom:2px}
+.primary{width:100%;margin-top:14px;background:var(--accent);color:#fff;border:0;border-radius:var(--r);padding:13px;font-size:16px;font-weight:600}
+.primary:active{opacity:.85}
+.actions{display:flex;gap:8px;margin-top:16px}
+.actions button,.menu button,.ghost{flex:1;padding:11px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg);font-weight:500}
+.actions .save{background:var(--accent);border-color:var(--accent);color:#fff}
+.ghost{flex:none;width:100%;margin-top:10px}
+.danger{color:var(--danger)}
+.cap{font-size:12px;color:var(--text-muted);text-align:center;margin-top:2px}
+details{margin-top:14px;border-top:1px solid var(--border);padding-top:10px}
+summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--text-muted)}
+details ol{padding-left:20px;margin-top:8px;color:#3f3f46;font-size:14px}
+details li{margin-bottom:4px}
+.menu{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.menu button{text-align:left;flex:none}
+.menu small{display:block;font-weight:400;color:var(--text-muted);font-size:12px}
+
+#drawer{margin:0 0 0 auto;max-width:none;width:min(92vw,380px);height:100dvh;max-height:100dvh;border-radius:var(--rl) 0 0 var(--rl)}
+.devbadge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;background:#18181b;color:#fff;border-radius:4px;padding:1px 6px;margin-right:6px;vertical-align:1px}
+.dsec{margin-top:18px}
+.wl{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border)}
+.wl-main{flex:1;min-width:0}
+.wl-name{font-weight:600}
+.wl-note{font-size:13px;color:var(--text-muted);overflow-wrap:anywhere}
+.wl .icon-btn{width:30px;height:30px;font-size:14px;flex:0 0 auto}
+#want{margin-top:4px}
+#want .hist-head{margin-bottom:6px}
+#want-q{margin-top:10px}
+#want-own{display:flex;gap:8px;margin-top:10px}
+#want-own input{flex:1;min-width:0}
+#want-own .chip{padding:0 16px;font-weight:600;color:var(--accent)}
+.pick{margin-top:8px;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.pk{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:0;border-bottom:1px solid var(--border);padding:9px 10px;min-height:48px}
+.pk:last-child{border-bottom:0}
+.pk:active:not(:disabled){background:var(--bg)}
+.pk:disabled{cursor:default}
+.pk-main{flex:1;min-width:0}
+.pk-name{display:block;font-weight:600;line-height:1.25}
+.pk-meta{display:block;font-size:12px;color:var(--text-muted)}
+.pk-act{flex:0 0 auto;font-size:12px;font-weight:600;color:var(--accent)}
+.pk-act.add{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-size:18px;line-height:28px;text-align:center}
+.pk.off .pk-name{color:var(--text-muted);font-weight:500}
+.pk.off .pk-act{color:var(--text-faint)}
+.pick-note{padding:10px;font-size:13px;color:var(--text-muted);text-align:center}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--text);color:#fff;padding:10px 16px;border-radius:var(--r);font-size:13px;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;max-width:90vw;text-align:center;z-index:2000}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+<meta name="theme-color" content="#f7f6f2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="imago">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/imago-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Workouts</h1>
+    <button class="icon-btn" id="burger" type="button" aria-label="Dev menu">☰</button>
+  </div>
+  <nav class="tabs" aria-label="View">
+    <button class="tab" type="button" data-view="today">Today</button>
+    <button class="tab" type="button" data-view="week">Week</button>
+    <button class="tab" type="button" data-view="month">Month</button>
+  </nav>
+</header>
+
+<main>
+  <!-- TODAY -->
+  <div class="view" id="v-today">
+    <div class="datebar">
+      <button class="icon-btn nav" id="d-prev" type="button" aria-label="Previous day">‹</button>
+      <div class="dl" id="d-label"></div>
+      <button class="icon-btn nav" id="d-next" type="button" aria-label="Next day">›</button>
+    </div>
+    <div style="text-align:center" id="d-back-wrap" hidden><button class="link" id="d-back" type="button">Back to today</button></div>
+
+    <section id="quick-sec" hidden>
+      <div class="lbl">Quick log</div>
+      <div class="chips" id="quick"></div>
+    </section>
+
+    <section class="card" aria-label="Body map">
+      <div class="lbl">Pick a body part</div>
+      <div class="map-wrap" id="map"></div>
+      <div class="chips partchips" id="partchips"></div>
+      <div class="part-note" id="part-note"></div>
+    </section>
+
+    <section>
+      <div class="lbl" id="ex-lbl">Exercises</div>
+      <div id="ex-list"></div>
+    </section>
+
+    <section class="card" id="want" aria-label="Wishlist for this body part">
+      <div class="hist-head">
+        <div class="lbl" id="want-lbl">Wishlist</div>
+        <div class="tot" id="want-count"></div>
+      </div>
+      <div id="want-list"></div>
+      <button class="ghost" id="want-toggle" type="button" aria-expanded="false"></button>
+      <div id="want-pick" hidden>
+        <input id="want-q" type="search" placeholder="Search" autocomplete="off" aria-label="Search exercises for this body part">
+        <div class="pick" id="want-res"></div>
+        <form id="want-own" autocomplete="off">
+          <input id="want-own-q" type="text" placeholder="Not listed? Add your own to try" aria-label="Your own activity to try" required>
+          <button type="submit" class="chip">Add</button>
+        </form>
+      </div>
+    </section>
+
+    <section>
+      <div class="hist-head">
+        <div class="lbl" id="log-lbl">Logged</div>
+        <div class="tot" id="log-tot"></div>
+      </div>
+      <div id="day-log"></div>
+    </section>
+  </div>
+
+  <!-- WEEK -->
+  <div class="view" id="v-week" hidden>
+    <div class="datebar">
+      <button class="icon-btn nav" id="w-prev" type="button" aria-label="Previous week">‹</button>
+      <div class="dl" id="w-label"></div>
+      <button class="icon-btn nav" id="w-next" type="button" aria-label="Next week">›</button>
+    </div>
+    <div class="stats" id="w-stats"></div>
+    <div class="week" id="w-list"></div>
+  </div>
+
+  <!-- MONTH -->
+  <div class="view" id="v-month" hidden>
+    <div class="datebar">
+      <button class="icon-btn nav" id="m-prev" type="button" aria-label="Previous month">‹</button>
+      <div class="dl" id="m-label"></div>
+      <button class="icon-btn nav" id="m-next" type="button" aria-label="Next month">›</button>
+    </div>
+    <div class="stats" id="m-stats"></div>
+    <div class="mgrid" id="m-grid"></div>
+  </div>
+</main>
+
+<!-- Exercise: glyph, steps, log form -->
+<dialog id="exd">
+  <div class="dhead">
+    <div>
+      <h2 id="exd-name"></h2>
+      <div class="tags" id="exd-tags"></div>
+    </div>
+    <button class="icon-btn" id="exd-close" type="button" aria-label="Close">✕</button>
+  </div>
+  <div id="exd-glyph"></div>
+  <div class="cap" id="exd-cap"></div>
+  <div style="text-align:center" id="exd-gmode"></div>
+  <form id="exd-form" autocomplete="off">
+    <div class="row">
+      <div><label for="f-date">Date</label><input id="f-date" type="date" required></div>
+    </div>
+    <div class="row">
+      <div><label for="f-sets">Sets</label><input id="f-sets" type="number" inputmode="numeric" min="1" max="999" step="1" required></div>
+      <div id="f-reps-wrap"><label for="f-reps">Reps</label><input id="f-reps" type="number" inputmode="numeric" min="1" max="999" step="1"></div>
+      <div id="f-secs-wrap" hidden><label for="f-secs">Seconds</label><input id="f-secs" type="number" inputmode="numeric" min="1" max="3600" step="1"></div>
+    </div>
+    <div class="field"><textarea id="f-note" rows="2" placeholder="Note (optional)" aria-label="Note"></textarea></div>
+    <button class="primary" type="submit">Log it</button>
+  </form>
+  <button class="ghost" id="exd-wish" type="button" hidden>Wish: draw this</button>
+  <details id="exd-how"><summary>How to</summary><ol id="exd-steps"></ol></details>
+</dialog>
+
+<!-- A day from week/month -->
+<dialog id="dayd">
+  <div class="dhead">
+    <div><h2 id="dayd-title"></h2><div class="tot" id="dayd-tot"></div></div>
+    <button class="icon-btn" id="dayd-close" type="button" aria-label="Close">✕</button>
+  </div>
+  <div id="dayd-list"></div>
+  <button class="primary" id="dayd-log" type="button">Log on this day</button>
+</dialog>
+
+<!-- Dev drawer: data tools only -->
+<dialog id="drawer">
+  <div class="dhead">
+    <h2><span class="devbadge">DEV</span>Dev tools</h2>
+    <button class="icon-btn" id="drawer-close" type="button" aria-label="Close">✕</button>
+  </div>
+  <p class="muted" style="font-size:13px" id="cat-info"></p>
+
+  <div class="dsec">
+    <div class="lbl">Data</div>
+    <div class="menu">
+      <button type="button" id="m-export">Export<small>Download logs and wishlist as JSON</small></button>
+      <button type="button" id="m-import">Import<small>Merge a backup. Safe to repeat, matched by ID</small></button>
+      <button type="button" id="m-replace">Reset and import<small>Wipe everything, then load a backup</small></button>
+      <button type="button" id="m-reset" class="danger">Reset<small>Delete all logs and wishlist items</small></button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Edit a log -->
+<dialog id="edd">
+  <form id="edd-form" autocomplete="off">
+    <h2 id="edd-name">Edit entry</h2>
+    <div class="row"><div><label for="e-date">Date</label><input id="e-date" type="date" required></div></div>
+    <div class="row">
+      <div><label for="e-sets">Sets</label><input id="e-sets" type="number" inputmode="numeric" min="1" max="999" step="1" required></div>
+      <div id="e-reps-wrap"><label for="e-reps">Reps</label><input id="e-reps" type="number" inputmode="numeric" min="1" max="999" step="1"></div>
+      <div id="e-secs-wrap" hidden><label for="e-secs">Seconds</label><input id="e-secs" type="number" inputmode="numeric" min="1" max="3600" step="1"></div>
+    </div>
+    <div class="field"><textarea id="e-note" rows="3" placeholder="Note (optional)" aria-label="Note"></textarea></div>
+    <div class="actions">
+      <button type="button" class="danger" id="e-delete">Delete</button>
+      <button type="button" id="e-cancel">Cancel</button>
+      <button type="submit" class="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<input type="file" id="file" accept=".json,application/json" hidden>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const db = new Dexie('WorkoutsDB');
+db.version(1).stores({ logs: 'id, date, exerciseId, updatedAt', wishlist: 'id, kind, exerciseId, updatedAt' });
+
+const UI_KEY = 'imago-workouts-ui';
+const BACKUP_TYPE = 'workouts-backup';
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const $ = id => document.getElementById(id);
+const EX = new Map(WORKOUT_EXERCISES.map(e => [e.id, e]));
+const PARTS = new Map(WORKOUT_PARTS.map(p => [p.id, p]));
+
+// ── Remembered UI state ─────────────────────────────────────────────────────
+// View, selected body part, glyph display mode and the last sets/reps/seconds survive refresh.
+// The date always starts on today (start of the day).
+const ui = Object.assign({ view: 'today', part: 'core', sets: 3, reps: 12, seconds: 30, glyphMode: 'side' }, loadUi());
+if (!['today', 'week', 'month'].includes(ui.view)) ui.view = 'today';
+if (!PARTS.has(ui.part)) ui.part = 'core';
+if (ui.glyphMode !== 'anim') ui.glyphMode = 'side';
+
+function loadUi() { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch (e) { return {}; } }
+function saveUi() { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch (e) {} }
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+const pad = n => String(n).padStart(2, '0');
+const dstr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function pdate(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+  if (!m) return null;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return dstr(d) === s ? d : null;
+}
+const todayStr = () => dstr(new Date());
+function addDays(s, n) { const d = pdate(s); d.setDate(d.getDate() + n); return dstr(d); }
+function mondayOf(s) { const d = pdate(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dstr(d); }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmtShort = s => pdate(s).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const fmtSecs = n => n < 60 ? `${n}s` : `${Math.floor(n / 60)}m${n % 60 ? ` ${n % 60}s` : ''}`;
+const exName = id => EX.get(id)?.name || id;
+const partOf = id => EX.get(id)?.part || null;
+
+function uuid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map(x => pad(x.toString(16))).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $('toast');
+  // A modal dialog sits above everything, so show the toast inside the topmost open one.
+  const open = document.querySelectorAll('dialog[open]');
+  (open.length ? open[open.length - 1] : document.body).appendChild(t);
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+const intIn = (v, min, max) => { const n = Number(v); return Number.isInteger(n) && n >= min && n <= max ? n : null; };
+
+// ── State ───────────────────────────────────────────────────────────────────
+let logs = [];            // oldest first
+let wishlist = [];        // newest first
+let byDate = new Map();
+let viewDate = todayStr();
+let followToday = true;
+let weekStart = mondayOf(todayStr());
+let monthKey = todayStr().slice(0, 7);
+let dayOpen = null;
+let exCur = null;
+let editing = null;
+let importMode = 'merge';
+
+async function reload() {
+  logs = await db.logs.toArray();
+  logs.sort((a, b) => a.createdAt - b.createdAt);
+  wishlist = (await db.wishlist.toArray()).sort((a, b) => b.createdAt - a.createdAt);
+  byDate = new Map();
+  for (const l of logs) { if (!byDate.has(l.date)) byDate.set(l.date, []); byDate.get(l.date).push(l); }
+  renderAll();
+}
+
+function stats(list) {
+  let sets = 0, secs = 0;
+  const parts = new Set();
+  for (const l of list) {
+    sets += l.sets;
+    if (l.seconds) secs += l.sets * l.seconds;
+    const p = partOf(l.exerciseId);
+    if (p) parts.add(p);
+  }
+  return { n: list.length, sets, secs, parts };
+}
+function sumText(st) {
+  return `${st.n} ${st.n === 1 ? 'exercise' : 'exercises'} · ${st.sets} ${st.sets === 1 ? 'set' : 'sets'}${st.secs ? ` · ${fmtSecs(st.secs)} hold` : ''}`;
+}
+function amount(l) {
+  if (l.seconds) return `${l.sets} × ${fmtSecs(l.seconds)}`;
+  if (l.reps) return `${l.sets} × ${l.reps}`;
+  return `${l.sets} sets`;
+}
+
+// ── Body map ────────────────────────────────────────────────────────────────
+function mapSVG(active, done, interactive) {
+  // Left half of each shape, mirrored for the right: both sides always match.
+  const half = d => `<path d="${d}"/><path d="${d}" transform="scale(-1 1)"/>`;
+  const BASE = [
+    'M0,6C-9,6-14,13-14,24C-14,33-10,40-6,43L-6,52C-16,53-28,56-36,61C-38,74-36,88-34,98C-31,112-27,124-27,134C-27,146-30,156-31,166L-28,178L0,182Z',
+    'M-56,174L-66,174C-69,188-67,199-61,201C-56,200-53,188-56,174Z',
+    'M-19,310L-7,310L-6,322C-8,328-20,328-22,322Z'
+  ];
+  const D = {
+    deltoid: 'M-30,58C-44,56-57,63-60,80C-61,88-60,94-58,99C-52,102-45,102-41,99C-38,86-35,72-30,58Z',
+    arm: 'M-42,90C-43,108-46,122-48,134C-50,150-53,164-55,176C-57,182-64,182-66,176C-65,162-63,148-62,134C-61,118-60,104-58,90Z',
+    chest: 'M0,58C-14,58-26,60-35,63C-38,74-36,88-34,98C-26,103-12,104,0,100Z',
+    core: 'M0,100C-6,104-12,104-17,103.5L-15,157C-11,160-6,162,0,162Z',
+    sides: 'M-34,98C-31,112-27,124-27,134C-27,146-30,154-31,162L-15,157C-17,140-17,120-17,103.5C-24,102-30,100-34,98Z',
+    back: 'M0,50L-6,52C-16,53-28,56-35,62C-38,74-36,88-34,98C-31,112-27,124-27,134C-27,146-30,154-31,162L0,164Z',
+    glutes: 'M0,162L-31,162C-35,176-31,194-18,197C-9,198-3,194,0,190Z',
+    legs: 'M-30,165C-34,190-31,222-25,246C-28,264-24,292-18,312L-8,312C-8,290-6,262-5,246C-4,222-3,198-1,178C-12,174-22,170-30,165Z'
+  };
+  const fig = (cx, view) => {
+    const reg = (part, d) => {
+      const cls = 'reg' + (part === active ? ' on' : done.has(part) ? ' done' : '');
+      const a = interactive ? ` role="button" tabindex="0" aria-label="${PARTS.get(part).label}"` : '';
+      return `<g class="${cls}" data-part="${part}"${a}>${half(d)}</g>`;
+    };
+    let s = `<g class="base-line">${BASE.map(half).join('')}</g><g class="base-fill">${BASE.map(half).join('')}</g>`;
+    if (view === 'front') {
+      s += reg('chest', D.chest) + reg('core', D.core) + reg('sides', D.sides) + reg('legs', D.legs);
+    } else {
+      s += reg('back', D.back) + reg('sides', D.sides) + reg('legs', D.legs) + reg('glutes', D.glutes);
+    }
+    s += reg('arms', D.arm) + reg('shoulders', D.deltoid);
+    return `<g transform="translate(${cx} 0)">${s}<text x="0" y="341">${view}</text></g>`;
+  };
+  return `<svg class="map${interactive ? ' inter' : ''}" viewBox="0 0 360 344" role="img" aria-label="Body map, front and back">${fig(90, 'front')}${fig(270, 'back')}</svg>`;
+}
+
+function donePartsFor(date) {
+  return new Set((byDate.get(date) || []).map(l => partOf(l.exerciseId)).filter(Boolean));
+}
+
+// ── Today view ──────────────────────────────────────────────────────────────
+function renderToday() {
+  const isToday = viewDate === todayStr();
+  $('d-label').innerHTML = isToday
+    ? `Today<small>${esc(fmtShort(viewDate))}</small>`
+    : `${esc(fmtShort(viewDate))}<small>${esc(pdate(viewDate).getFullYear())}</small>`;
+  $('d-back-wrap').hidden = isToday;
+
+  // Quick log: most recent distinct exercises
+  const seen = [];
+  for (let i = logs.length - 1; i >= 0 && seen.length < 6; i--) {
+    const id = logs[i].exerciseId;
+    if (EX.has(id) && !seen.includes(id)) seen.push(id);
+  }
+  $('quick-sec').hidden = !seen.length;
+  $('quick').innerHTML = seen.map(id => `<button type="button" class="chip" data-ex="${esc(id)}">${esc(exName(id))}</button>`).join('');
+
+  // Map + part chips
+  $('map').innerHTML = mapSVG(ui.part, donePartsFor(viewDate), true);
+  $('partchips').innerHTML = WORKOUT_PARTS.map(p =>
+    `<button type="button" class="chip${p.id === ui.part ? ' on' : ''}" data-part="${p.id}">${esc(p.label)}</button>`).join('');
+  const part = PARTS.get(ui.part);
+  $('part-note').textContent = part.note || '';
+
+  // Exercises for the part
+  const list = WORKOUT_EXERCISES.filter(e => e.part === ui.part);
+  const dayLogs = byDate.get(viewDate) || [];
+  $('ex-lbl').textContent = `${part.label} · ${list.length} to start with`;
+  $('ex-list').innerHTML = list.map(e => {
+    const mine = dayLogs.filter(l => l.exerciseId === e.id);
+    const done = mine.length ? `<span class="exc-done">${esc(mine.map(amount).join(', '))}</span>` : '';
+    const tags = [`<span class="tag">${esc(e.level)}</span>`, `<span class="tag">${esc(e.equipment)}</span>`];
+    if (e.mode === 'hold') tags.push('<span class="tag hot">hold</span>');
+    return `<div class="exc" data-ex="${esc(e.id)}">
+      <button type="button" class="exc-open" data-ex="${esc(e.id)}">
+        <div class="exc-head"><span class="exc-name">${esc(e.name)}</span>${done}</div>
+        <div class="tags">${tags.join('')}</div>
+      </button>
+      <div class="glyph">${glyphHTML(e)}</div>
+      ${gmodeHTML(e)}
+    </div>`;
+  }).join('');
+
+  renderWant();
+
+  // Day log
+  $('log-lbl').textContent = isToday ? 'Logged today' : `Logged · ${fmtShort(viewDate)}`;
+  $('log-tot').textContent = dayLogs.length ? sumText(stats(dayLogs)) : '';
+  $('day-log').innerHTML = dayLogs.length ? dayLogs.map(entryHTML).join('') : '<div class="empty">Nothing logged yet</div>';
+}
+
+function glyphHTML(e) {
+  if (e.glyph) return e.glyph;
+  return `<div class="glyph fallback"><div class="map-wrap">${mapSVG(e.part, new Set(), false)}</div><p>No drawing yet. ${esc(PARTS.get(e.part).label)} is highlighted.</p></div>`;
+}
+
+// Glyph display: two poses side by side, or one frame that animates between them.
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)');
+const hasTwoPoses = e => !!e.glyph && e.glyph.includes('pose-end');
+function gmodeHTML(e) {
+  if (REDUCED.matches || !hasTwoPoses(e)) return '';
+  const b = (m, t) => `<button type="button" data-gmode="${m}" class="${ui.glyphMode === m ? 'on' : ''}" aria-pressed="${ui.glyphMode === m}">${t}</button>`;
+  return `<div class="gmode" role="group" aria-label="Glyph display">${b('side', 'Side by side')}${b('anim', 'Animate')}</div>`;
+}
+function applyGlyphMode() { document.body.classList.toggle('gm-anim', ui.glyphMode === 'anim' && !REDUCED.matches); }
+function setGlyphMode(m) {
+  ui.glyphMode = m === 'anim' ? 'anim' : 'side';
+  saveUi(); applyGlyphMode(); renderAll();
+  if ($('exd').open && exCur) paintExdGlyph();
+}
+REDUCED.addEventListener('change', () => { applyGlyphMode(); renderAll(); if ($('exd').open && exCur) paintExdGlyph(); });
+
+function entryHTML(l) {
+  return `<button type="button" class="entry" data-id="${l.id}">
+    <span class="e-main"><div class="e-name">${esc(exName(l.exerciseId))}</div>${l.note ? `<div class="e-note">${esc(l.note)}</div>` : ''}</span>
+    <span class="e-amt">${esc(amount(l))}</span>
+  </button>`;
+}
+
+// ── Week view ───────────────────────────────────────────────────────────────
+function renderWeek() {
+  const end = addDays(weekStart, 6);
+  const fmt = s => pdate(s).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const thisWeek = weekStart === mondayOf(todayStr());
+  $('w-label').innerHTML = `${esc(fmt(weekStart))} – ${esc(fmt(end))}<small>${thisWeek ? 'This week' : esc(pdate(weekStart).getFullYear())}</small>`;
+  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const all = days.flatMap(d => byDate.get(d) || []);
+  const st = stats(all);
+  const active = days.filter(d => byDate.has(d)).length;
+  $('w-stats').innerHTML = statHTML(active, 'active days') + statHTML(st.sets, 'sets') + statHTML(st.secs ? fmtSecs(st.secs) : '0s', 'hold time');
+  const today = todayStr();
+  $('w-list').innerHTML = days.map(d => {
+    const list = byDate.get(d) || [];
+    const dd = pdate(d);
+    const day = `<div class="wday"><b>${dd.toLocaleDateString(undefined, { weekday: 'short' })}</b><span>${dd.getDate()}</span></div>`;
+    if (!list.length) return `<button type="button" class="wrow${d === today ? ' today' : ''}" data-day="${d}">${day}<div class="wmain wnone">Rest</div></button>`;
+    const s = stats(list);
+    const chips = [...s.parts].map(p => `<span class="tag hot">${esc(PARTS.get(p).label)}</span>`).join('');
+    return `<button type="button" class="wrow${d === today ? ' today' : ''}" data-day="${d}">${day}<div class="wmain"><div class="wsum">${esc(sumText(s))}</div><div class="wparts">${chips}</div></div></button>`;
+  }).join('');
+}
+const statHTML = (v, l) => `<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
+
+// ── Month view ──────────────────────────────────────────────────────────────
+function renderMonth() {
+  const [y, m] = monthKey.split('-').map(Number);
+  const first = new Date(y, m - 1, 1);
+  const count = new Date(y, m, 0).getDate();
+  $('m-label').innerHTML = `${esc(first.toLocaleDateString(undefined, { month: 'long' }))}<small>${y}</small>`;
+  const dates = Array.from({ length: count }, (_, i) => `${monthKey}-${pad(i + 1)}`);
+  const all = dates.flatMap(d => byDate.get(d) || []);
+  const st = stats(all);
+  $('m-stats').innerHTML = statHTML(dates.filter(d => byDate.has(d)).length, 'active days') + statHTML(st.sets, 'sets') + statHTML(st.n, 'entries');
+  const today = todayStr();
+  let html = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => `<div class="mh">${d}</div>`).join('');
+  html += '<div class="mcell pad"></div>'.repeat((first.getDay() + 6) % 7);
+  html += dates.map((d, i) => {
+    const sets = stats(byDate.get(d) || []).sets;
+    const lvl = sets === 0 ? '' : sets <= 6 ? ' l1' : sets <= 15 ? ' l2' : ' l3';
+    return `<button type="button" class="mcell${lvl}${d === today ? ' today' : ''}" data-day="${d}" aria-label="${esc(fmtShort(d))}${sets ? `, ${sets} sets` : ''}"><span class="n">${i + 1}</span><span class="s">${sets || ''}</span></button>`;
+  }).join('');
+  $('m-grid').innerHTML = html;
+}
+
+// ── Render dispatch ─────────────────────────────────────────────────────────
+function renderAll() {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === ui.view));
+  for (const v of ['today', 'week', 'month']) $('v-' + v).hidden = ui.view !== v;
+  if (ui.view === 'today') renderToday();
+  else if (ui.view === 'week') renderWeek();
+  else renderMonth();
+  renderDay();
+  renderDrawer();
+}
+
+// ── Tabs & navigation ───────────────────────────────────────────────────────
+document.querySelector('.tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-view]');
+  if (!b) return;
+  ui.view = b.dataset.view; saveUi(); renderAll(); window.scrollTo(0, 0);
+});
+function setViewDate(s) { viewDate = s; followToday = s === todayStr(); renderAll(); }
+$('d-prev').addEventListener('click', () => setViewDate(addDays(viewDate, -1)));
+$('d-next').addEventListener('click', () => setViewDate(addDays(viewDate, 1)));
+$('d-back').addEventListener('click', () => setViewDate(todayStr()));
+$('w-prev').addEventListener('click', () => { weekStart = addDays(weekStart, -7); renderWeek(); });
+$('w-next').addEventListener('click', () => { weekStart = addDays(weekStart, 7); renderWeek(); });
+$('m-prev').addEventListener('click', () => shiftMonth(-1));
+$('m-next').addEventListener('click', () => shiftMonth(1));
+function shiftMonth(n) {
+  const [y, m] = monthKey.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  monthKey = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+  renderMonth();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && followToday && viewDate !== todayStr()) { viewDate = todayStr(); renderAll(); }
+});
+
+// ── Today interactions ──────────────────────────────────────────────────────
+function selectPart(p) {
+  if (!PARTS.has(p)) return;
+  ui.part = p; saveUi(); renderToday();
+}
+$('map').addEventListener('click', e => { const g = e.target.closest('[data-part]'); if (g) selectPart(g.dataset.part); });
+$('map').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const g = e.target.closest('[data-part]');
+  if (g) { e.preventDefault(); selectPart(g.dataset.part); }
+});
+$('partchips').addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (b) selectPart(b.dataset.part); });
+$('ex-list').addEventListener('click', e => {
+  const g = e.target.closest('[data-gmode]');
+  if (g) { setGlyphMode(g.dataset.gmode); return; }
+  const b = e.target.closest('[data-ex]');
+  if (b) openExercise(b.dataset.ex);
+});
+$('quick').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (b) openExercise(b.dataset.ex); });
+$('day-log').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) openEdit(b.dataset.id); });
+
+// ── Exercise dialog ─────────────────────────────────────────────────────────
+function lastLogOf(id) {
+  for (let i = logs.length - 1; i >= 0; i--) if (logs[i].exerciseId === id) return logs[i];
+  return null;
+}
+
+function openExercise(id) {
+  const e = EX.get(id);
+  if (!e) return;
+  exCur = e;
+  const hold = e.mode === 'hold';
+  const last = lastLogOf(id);
+  $('exd-name').textContent = e.name;
+  $('exd-tags').innerHTML = [`<span class="tag hot">${esc(PARTS.get(e.part).label)}</span>`, `<span class="tag">${esc(e.level)}</span>`, `<span class="tag">${esc(e.equipment)}</span>`]
+    .concat(e.secondary.length ? [`<span class="tag">also ${esc(e.secondary.join(', '))}</span>`] : []).join('');
+  paintExdGlyph();
+  $('exd-steps').innerHTML = e.steps.map(s => `<li>${esc(s)}</li>`).join('');
+  $('exd-how').open = false;
+  $('f-date').value = viewDate;
+  $('f-sets').value = last?.sets ?? ui.sets;
+  $('f-reps').value = last?.reps ?? ui.reps;
+  $('f-secs').value = last?.seconds ?? ui.seconds;
+  $('f-reps-wrap').hidden = hold;
+  $('f-secs-wrap').hidden = !hold;
+  $('f-reps').required = !hold;
+  $('f-secs').required = hold;
+  $('f-note').value = '';
+  syncWishBtn();
+  $('exd').showModal();
+}
+
+function paintExdGlyph() {
+  const e = exCur;
+  const anim = ui.glyphMode === 'anim' && !REDUCED.matches && hasTwoPoses(e);
+  $('exd-glyph').innerHTML = `<div class="glyph">${glyphHTML(e)}</div>`;
+  $('exd-cap').textContent = !e.glyph ? '' : anim ? 'Looping start ↔ end' : e.mode === 'hold' ? 'Get into position, then hold' : 'Start → end';
+  $('exd-gmode').innerHTML = gmodeHTML(e);
+}
+$('exd-gmode').addEventListener('click', e => { const g = e.target.closest('[data-gmode]'); if (g) setGlyphMode(g.dataset.gmode); });
+
+function syncWishBtn() {
+  const b = $('exd-wish');
+  b.hidden = !exCur || !!exCur.glyph;
+  if (b.hidden) return;
+  const on = wishlist.some(w => w.kind === 'draw' && w.exerciseId === exCur.id);
+  b.textContent = on ? 'On the wishlist' : 'Wish: draw this';
+  b.disabled = on;
+}
+
+$('exd-close').addEventListener('click', () => $('exd').close());
+$('exd-wish').addEventListener('click', async () => {
+  if (!exCur) return;
+  await addWish({ kind: 'draw', exerciseId: exCur.id, text: exCur.name, part: exCur.part, note: '' });
+  toast('Added to wishlist');
+});
+
+$('exd-form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const hold = exCur.mode === 'hold';
+  const date = $('f-date').value;
+  const sets = intIn($('f-sets').value, 1, 999);
+  const reps = hold ? null : intIn($('f-reps').value, 1, 999);
+  const seconds = hold ? intIn($('f-secs').value, 1, 3600) : null;
+  if (!pdate(date)) { toast('Set a valid date'); return; }
+  if (sets === null) { toast('Sets: 1 to 999'); return; }
+  if (hold ? seconds === null : reps === null) { toast(hold ? 'Seconds: 1 to 3600' : 'Reps: 1 to 999'); return; }
+  const now = Date.now();
+  const row = { id: uuid(), date, exerciseId: exCur.id, sets, reps, seconds, note: $('f-note').value.trim(), createdAt: now, updatedAt: now };
+  await db.logs.add(row);
+  ui.sets = sets;
+  if (reps !== null) ui.reps = reps;
+  if (seconds !== null) ui.seconds = seconds;
+  saveUi();
+  $('exd').close();
+  await reload();
+  toast(`Logged ${exCur.name} · ${amount(row)}${date !== viewDate ? ` on ${fmtShort(date)}` : ''}`);
+});
+
+// ── Edit dialog ─────────────────────────────────────────────────────────────
+function openEdit(id) {
+  const l = logs.find(x => x.id === id);
+  if (!l) return;
+  editing = l;
+  const hold = EX.has(l.exerciseId) ? EX.get(l.exerciseId).mode === 'hold' : l.reps == null;
+  $('edd-name').textContent = exName(l.exerciseId);
+  $('e-date').value = l.date;
+  $('e-sets').value = l.sets;
+  $('e-reps').value = l.reps ?? '';
+  $('e-secs').value = l.seconds ?? '';
+  $('e-reps-wrap').hidden = hold;
+  $('e-secs-wrap').hidden = !hold;
+  $('e-reps').required = !hold;
+  $('e-secs').required = hold;
+  $('e-note').value = l.note || '';
+  editing._hold = hold;
+  $('edd').showModal();
+}
+$('edd-form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const hold = editing._hold;
+  const date = $('e-date').value;
+  const sets = intIn($('e-sets').value, 1, 999);
+  const reps = hold ? null : intIn($('e-reps').value, 1, 999);
+  const seconds = hold ? intIn($('e-secs').value, 1, 3600) : null;
+  if (!pdate(date) || sets === null || (hold ? seconds === null : reps === null)) { toast('Check date, sets and reps or seconds'); return; }
+  await db.logs.update(editing.id, { date, sets, reps, seconds, note: $('e-note').value.trim(), updatedAt: Date.now() });
+  $('edd').close();
+  await reload();
+  toast('Saved');
+});
+$('e-cancel').addEventListener('click', () => $('edd').close());
+$('e-delete').addEventListener('click', async () => {
+  if (!confirm('Delete this entry?')) return;
+  await db.logs.delete(editing.id);
+  $('edd').close();
+  await reload();
+  toast('Deleted');
+});
+
+// ── Day dialog (from week / month) ──────────────────────────────────────────
+function openDay(date) { dayOpen = date; renderDay(); $('dayd').showModal(); }
+function renderDay() {
+  if (!dayOpen) return;
+  const list = byDate.get(dayOpen) || [];
+  $('dayd-title').textContent = fmtShort(dayOpen) + (dayOpen === todayStr() ? ' · Today' : '');
+  $('dayd-tot').textContent = list.length ? sumText(stats(list)) : 'Rest day';
+  $('dayd-list').innerHTML = list.length ? list.map(entryHTML).join('') : '<div class="empty">Nothing logged</div>';
+}
+$('dayd').addEventListener('close', () => { dayOpen = null; });
+$('dayd-close').addEventListener('click', () => $('dayd').close());
+$('dayd-list').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) openEdit(b.dataset.id); });
+$('dayd-log').addEventListener('click', () => {
+  const d = dayOpen;
+  $('dayd').close();
+  ui.view = 'today'; saveUi();
+  setViewDate(d);
+  window.scrollTo(0, 0);
+});
+$('w-list').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) openDay(b.dataset.day); });
+$('m-grid').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) openDay(b.dataset.day); });
+
+// ── Dev drawer: data tools ─────────────────────────────────────────────────
+$('burger').addEventListener('click', () => { renderDrawer(); $('drawer').showModal(); });
+$('drawer-close').addEventListener('click', () => $('drawer').close());
+
+function renderDrawer() {
+  const drawn = WORKOUT_EXERCISES.filter(e => e.glyph).length;
+  $('cat-info').textContent = `Catalogue: ${WORKOUT_EXERCISES.length} exercises, ${drawn} drawn. ${logs.length} logs.`;
+}
+
+async function addWish({ kind, exerciseId, text, part, note }) {
+  if (kind === 'draw' && exerciseId && wishlist.some(w => w.kind === 'draw' && w.exerciseId === exerciseId)) { toast('Already on the wishlist'); return; }
+  const now = Date.now();
+  await db.wishlist.add({ id: uuid(), kind, exerciseId: exerciseId || null, text: text || '', part: part || null, note: note || '', createdAt: now, updatedAt: now });
+  await reload();
+}
+// ── Wishlist under the selected body part ───────────────────────────────────
+let catalogue = null, catLoading = null, catFailed = false, wantOpen = false, wantPart = null;
+const PICK_MAX = 40;
+const wishPart = w => w.part || EX.get(w.exerciseId)?.part || null;
+const wishFor = id => wishlist.find(w => w.kind === 'draw' && w.exerciseId === id);
+
+function loadCatalogue() {
+  if (catalogue) return Promise.resolve(catalogue);
+  if (catLoading) return catLoading;
+  catLoading = new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'exercise-catalogue.js';
+    sc.onload = () => { catalogue = EXERCISE_CATALOGUE; resolve(catalogue); };
+    sc.onerror = () => { catLoading = null; reject(new Error('load failed')); };
+    document.head.appendChild(sc);
+  });
+  return catLoading;
+}
+
+function renderWant() {
+  const part = PARTS.get(ui.part);
+  if (wantPart !== ui.part) { wantPart = ui.part; $('want-q').value = ''; $('want-own-q').value = ''; }
+  const mine = wishlist.filter(w => { const p = wishPart(w); return p === ui.part || (!p && w.kind === 'try'); });
+  $('want-lbl').textContent = `Wishlist · ${part.label}`;
+  $('want-count').textContent = mine.length ? `${mine.length} on the list` : '';
+  $('want-list').innerHTML = mine.map(w => `<div class="wl">
+      <span class="tag ${w.kind === 'draw' ? 'hot' : ''}">${w.kind === 'draw' ? 'draw' : 'try'}</span>
+      <div class="wl-main"><div class="wl-name">${esc(w.text || exName(w.exerciseId))}</div></div>
+      <button type="button" class="icon-btn" data-unwish="${w.id}" aria-label="Remove from wishlist">✕</button>
+    </div>`).join('');
+  const t = $('want-toggle');
+  t.textContent = wantOpen ? 'Close' : `+ Find ${part.label.toLowerCase()} exercises to wish for`;
+  t.setAttribute('aria-expanded', wantOpen);
+  $('want-pick').hidden = !wantOpen;
+  if (wantOpen) renderWantPick();
+}
+
+function renderWantPick() {
+  const res = $('want-res');
+  if (!catalogue) {
+    res.innerHTML = `<div class="pick-note">${catFailed ? 'Could not load the exercise list. Open this page online once, then try again.' : 'Loading exercises…'}</div>`;
+    if (!catFailed) loadCatalogue().then(() => renderWantPick()).catch(() => { catFailed = true; renderWantPick(); });
+    return;
+  }
+  const words = $('want-q').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const all = catalogue.filter(r => r[4] === ui.part && !EX.get(r[0])?.glyph);
+  $('want-q').placeholder = `Search ${all.length} ${PARTS.get(ui.part).label.toLowerCase()} exercises`;
+  let rows = all.filter(r => words.every(w => r[1].toLowerCase().includes(w)));
+  if (words.length) {
+    const q = words.join(' ');
+    rows = rows.map(r => [r, r[1].toLowerCase().startsWith(q) ? 0 : 1]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  }
+  if (!rows.length) { res.innerHTML = '<div class="pick-note">No match</div>'; return; }
+  res.innerHTML = rows.slice(0, PICK_MAX).map(([id, name, level, equip]) => {
+    const on = !!wishFor(id);
+    return `<button type="button" class="pk${on ? ' off' : ''}" data-pick="${esc(id)}" aria-pressed="${on}">
+      <span class="pk-main"><span class="pk-name">${esc(name)}</span><span class="pk-meta">${esc([level, equip].filter(Boolean).join(' · '))}</span></span>
+      ${on ? '<span class="pk-act">✓ Wished</span>' : '<span class="pk-act add" aria-hidden="true">+</span>'}
+    </button>`;
+  }).join('') + (rows.length > PICK_MAX ? `<div class="pick-note">Showing ${PICK_MAX} of ${rows.length}. Search to narrow it.</div>` : '');
+}
+
+$('want-toggle').addEventListener('click', () => { wantOpen = !wantOpen; if (wantOpen) catFailed = false; renderWant(); });
+$('want-q').addEventListener('input', () => { if (catalogue) renderWantPick(); });
+$('want-res').addEventListener('click', async e => {
+  const b = e.target.closest('[data-pick]');
+  if (!b) return;
+  const row = catalogue?.find(r => r[0] === b.dataset.pick);
+  if (!row) return;
+  const have = wishFor(row[0]);
+  if (have) { await db.wishlist.delete(have.id); await reload(); toast(`Removed ${row[1]}`); return; }
+  await addWish({ kind: 'draw', exerciseId: row[0], text: row[1], part: row[4], note: '' });
+  toast(`Wished: ${row[1]}`);
+});
+$('want-own').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const text = $('want-own-q').value.trim();
+  if (!text) return;
+  await addWish({ kind: 'try', exerciseId: null, text, part: ui.part, note: '' });
+  $('want-own-q').value = '';
+  toast(`Added: ${text}`);
+});
+$('want-list').addEventListener('click', async e => {
+  const b = e.target.closest('[data-unwish]');
+  if (!b) return;
+  await db.wishlist.delete(b.dataset.unwish);
+  await reload();
+});
+
+// ── Data: export / import / reset ───────────────────────────────────────────
+$('m-export').addEventListener('click', async () => {
+  const [l, w] = await Promise.all([db.logs.orderBy('date').toArray(), db.wishlist.toArray()]);
+  if (!l.length && !w.length) { toast('Nothing to export'); return; }
+  const payload = { type: BACKUP_TYPE, version: 1, exportedAt: new Date().toISOString(), logs: l, wishlist: w };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `workouts-backup-${todayStr()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 100);
+  toast(`Exported ${l.length} logs, ${w.length} wishlist`);
+});
+
+function pickFile(mode) {
+  importMode = mode;
+  $('drawer').close();
+  $('file').value = '';
+  $('file').click();
+}
+$('m-import').addEventListener('click', () => pickFile('merge'));
+$('m-replace').addEventListener('click', () => pickFile('replace'));
+
+$('m-reset').addEventListener('click', async () => {
+  const [nl, nw] = await Promise.all([db.logs.count(), db.wishlist.count()]);
+  if (!nl && !nw) { toast('Already empty'); return; }
+  if (!confirm(`Delete ${nl} logs and ${nw} wishlist items? Export first if you want a copy.`)) return;
+  await Promise.all([db.logs.clear(), db.wishlist.clear()]);
+  await reload();
+  toast('Everything deleted');
+});
+
+function cleanLog(raw) {
+  if (!raw || typeof raw.id !== 'string' || !UUID_RE.test(raw.id)) return null;
+  if (!pdate(raw.date) || typeof raw.exerciseId !== 'string' || !raw.exerciseId) return null;
+  const sets = intIn(raw.sets, 1, 999);
+  const reps = raw.reps == null ? null : intIn(raw.reps, 1, 999);
+  const seconds = raw.seconds == null ? null : intIn(raw.seconds, 1, 3600);
+  if (sets === null || (reps === null && seconds === null)) return null;
+  const createdAt = Number(raw.createdAt) || Date.now();
+  return { id: raw.id.toLowerCase(), date: raw.date, exerciseId: raw.exerciseId, sets, reps, seconds,
+    note: typeof raw.note === 'string' ? raw.note.trim() : '', createdAt, updatedAt: Number(raw.updatedAt) || createdAt };
+}
+function cleanWish(raw) {
+  if (!raw || typeof raw.id !== 'string' || !UUID_RE.test(raw.id)) return null;
+  if (raw.kind !== 'draw' && raw.kind !== 'try') return null;
+  const exerciseId = typeof raw.exerciseId === 'string' && raw.exerciseId ? raw.exerciseId : null;
+  const text = typeof raw.text === 'string' ? raw.text.trim() : '';
+  if (!exerciseId && !text) return null;
+  const createdAt = Number(raw.createdAt) || Date.now();
+  const part = typeof raw.part === 'string' && raw.part ? raw.part : null;
+  return { id: raw.id.toLowerCase(), kind: raw.kind, exerciseId, text, part,
+    note: typeof raw.note === 'string' ? raw.note.trim() : '', createdAt, updatedAt: Number(raw.updatedAt) || createdAt };
+}
+
+// Merge by ID: newer updatedAt wins, so re-importing the same file changes nothing.
+async function mergeTable(table, rows) {
+  const existing = await table.bulkGet(rows.map(r => r.id));
+  const toWrite = [];
+  let added = 0, updated = 0;
+  rows.forEach((r, i) => {
+    const cur = existing[i];
+    if (!cur) { toWrite.push(r); added++; }
+    else if (r.updatedAt > cur.updatedAt) { toWrite.push(r); updated++; }
+  });
+  if (toWrite.length) await table.bulkPut(toWrite);
+  return { added, updated, same: rows.length - added - updated };
+}
+
+$('file').addEventListener('change', async () => {
+  const file = $('file').files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data?.type !== BACKUP_TYPE || !Array.isArray(data.logs)) { toast('Not a Workouts backup file'); return; }
+    const rawW = Array.isArray(data.wishlist) ? data.wishlist : [];
+    const lm = new Map(), wm = new Map();
+    for (const r of data.logs) { const c = cleanLog(r); if (c) lm.set(c.id, c); }
+    for (const r of rawW) { const c = cleanWish(r); if (c) wm.set(c.id, c); }
+    const skipped = data.logs.length + rawW.length - lm.size - wm.size;
+    const lr = [...lm.values()], wr = [...wm.values()];
+
+    if (importMode === 'replace') {
+      if (!confirm(`Delete everything and load ${lr.length} logs and ${wr.length} wishlist items from this file?`)) return;
+      await db.transaction('rw', db.logs, db.wishlist, async () => {
+        await db.logs.clear(); await db.wishlist.clear();
+        await db.logs.bulkPut(lr); await db.wishlist.bulkPut(wr);
+      });
+      await reload();
+      toast(`Loaded ${lr.length} logs, ${wr.length} wishlist${skipped ? `, ${skipped} invalid skipped` : ''}`);
+      return;
+    }
+    let a, b;
+    await db.transaction('rw', db.logs, db.wishlist, async () => { a = await mergeTable(db.logs, lr); b = await mergeTable(db.wishlist, wr); });
+    await reload();
+    toast(`${a.added + b.added} new, ${a.updated + b.updated} updated, ${a.same + b.same} unchanged${skipped ? `, ${skipped} invalid` : ''}`);
+  } catch (err) {
+    console.error(err);
+    toast('Import failed');
+  }
+});
+
+// ── Init ────────────────────────────────────────────────────────────────────
+applyGlyphMode();
+reload().catch(err => { console.error(err); toast(err?.message || 'Startup failed'); });
+</script>
+  <script src="pwa-register.js"></script>
+</body>
+</html>
