@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Social activities</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  color-scheme:light;
+  --bg:#f8f7f4;--surface:#fff;--border:#e2e0d8;--border-strong:#c8c5bb;
+  --text:#1a1917;--text-muted:#6b6860;--text-faint:#9c9a94;
+  --accent:#3d5a99;--r:8px;--rl:12px;
+}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh;min-height:100dvh}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer;touch-action:manipulation;background:none;border:none}
+
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-top:max(12px,env(safe-area-inset-top))}
+header h1{font-size:17px;font-weight:600;letter-spacing:-.3px}
+.reset{font-size:12px;color:var(--text-muted);padding:6px 4px;visibility:hidden}
+.reset.show{visibility:visible}
+
+main{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
+.hint{font-size:12px;color:var(--text-muted);margin-bottom:10px}
+.hint b{color:var(--text);font-weight:600}
+
+.table-container{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:var(--rl);background:var(--surface)}
+table{width:100%;border-collapse:separate;border-spacing:0;text-align:left}
+
+th{background:var(--bg);border-bottom:1px solid var(--border);padding:0;white-space:nowrap}
+th button{display:flex;align-items:center;gap:5px;width:100%;min-height:44px;padding:9px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);font-weight:500;text-align:left}
+th button::after{content:"";width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;opacity:0}
+th[aria-sort="ascending"] button,th[aria-sort="descending"] button{color:var(--text);font-weight:700}
+th[aria-sort="ascending"] button::after{border-bottom:5px solid var(--text);opacity:1}
+th[aria-sort="descending"] button::after{border-top:5px solid var(--text);opacity:1}
+th button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+td{padding:11px 12px;border-bottom:1px solid var(--border);vertical-align:top;font-size:13px}
+tr:last-child td{border-bottom:none}
+th:first-child,td:first-child{position:sticky;left:0;z-index:1;border-right:1px solid var(--border)}
+td:first-child{background:var(--surface);font-weight:600;min-width:130px;max-width:170px}
+th:first-child{background:var(--bg);z-index:2}
+td.plain{white-space:nowrap}
+
+/* rating pill: one hue, intensity = score */
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;white-space:nowrap;background:hsl(222 45% calc(97% - var(--s) * 9%));color:hsl(222 45% calc(45% - var(--s) * 4%))}
+.pill[data-s="1"]{--s:0}
+.pill[data-s="1.5"]{--s:.5}
+.pill[data-s="2"]{--s:1}
+.pill[data-s="2.5"]{--s:1.5}
+.pill[data-s="3"]{--s:2}
+.note{display:block;font-size:11px;color:var(--text-muted);margin-top:2px}
+
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:#fafaf8}
+tbody tr:hover td:first-child{background:#fafaf8}
+tbody tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* column toggles */
+.cols{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+.cols-label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-right:2px}
+.chip{min-height:32px;padding:4px 11px;border:1px solid var(--border-strong);border-radius:99px;font-size:12px;background:var(--surface);color:var(--text-faint);text-decoration:line-through}
+.chip[aria-pressed="true"]{background:var(--text);color:#fff;border-color:var(--text);text-decoration:none}
+.chip:focus-visible,.link:focus-visible,.reset:focus-visible,.close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.link{font-size:12px;color:var(--accent);padding:6px 4px;text-decoration:underline}
+
+/* detail sheet */
+dialog{border:none;border-radius:var(--rl);padding:0;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--surface);color:var(--text);box-shadow:0 8px 40px rgba(0,0,0,.25);margin:auto;overflow:auto}
+dialog::backdrop{background:rgba(26,25,23,.4)}
+.sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:16px 16px 10px;position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--border)}
+.sheet-head h2{font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.2px}
+.close{flex-shrink:0;width:36px;height:36px;border:1px solid var(--border);border-radius:var(--r);font-size:20px;line-height:1;color:var(--text-muted)}
+dl{padding:6px 16px 16px}
+.why{padding:12px 16px;font-size:14px;line-height:1.5;border-bottom:1px solid var(--border);background:var(--bg)}
+.dl-row{padding:10px 0;border-bottom:1px solid var(--border)}
+.dl-row:last-child{border-bottom:none}
+dt{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:3px}
+dd{font-size:14px}
+dd .note{display:inline;margin-left:6px;font-size:12px}
+@media (max-width:520px){
+  dialog{margin:auto 12px 12px;width:calc(100vw - 24px)}
+}
+</style>
+<meta name="theme-color" content="#f7f6f2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="imago">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/imago-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+</head>
+<body>
+
+<header>
+  <h1>Social activities</h1>
+  <button class="reset" id="reset" type="button">Reset order</button>
+</header>
+
+<main>
+  <div class="cols" id="cols" role="group" aria-label="Columns to show"></div>
+  <p class="hint">Tap a column to sort by it, again to reverse. Tap a row for the full list. <span id="status"></span></p>
+  <div class="table-container">
+    <table>
+      <thead><tr id="head"></tr></thead>
+      <tbody id="body"></tbody>
+    </table>
+  </div>
+</main>
+
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <div class="sheet-head">
+    <h2 id="sheet-title"></h2>
+    <button class="close" id="sheet-close" type="button" aria-label="Close">&times;</button>
+  </div>
+  <p class="why" id="sheet-why"></p>
+  <dl id="sheet-body"></dl>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+
+  // Ratings share one scale so every rating column sorts the same way.
+  var SCORE = { 'Low': 1, 'Low-Med': 1.5, 'Med': 2, 'Med-High': 2.5, 'High': 3 };
+
+  // Cost has its own scale; Free sorts below Low.
+  // Free-Med is a range, so it sorts at its midpoint.
+  var COST = { 'Free': 0, 'Free-Low': 0.5, 'Low': 1, 'Free-Med': 1, 'Low-Med': 1.5, 'Med': 2 };
+
+  // Frequency sorts by roughly how many sessions a month you could attend.
+  var FREQ = {
+    'Up to daily': 7,
+    'Weekly or more': 5,
+    'Weekly': 4,
+    'Weekly or biweekly': 3,
+    'Biweekly or monthly': 1.5,
+    'Monthly': 1
+  };
+
+  function rating(label) { return { text: label, score: SCORE[label] }; }
+
+  // fit takes an optional note: the parenthetical shown under the label.
+  function fit(label, note) { return { text: label, score: SCORE[label], note: note || '' }; }
+
+  var ROWS = [
+    { name: 'Silent Book Club', why: 'Easy, low-pressure anchor, and genre doesn\'t matter. Chatting only happens before and after, so arrive early and stay.', freq: 'Biweekly or monthly', cost: 'Low',
+      shy: 'High', friends: 'Med', women: 'Med-High', fit: fit('High', 'reading') },
+    { name: 'Civic/advocacy group (with committees)', why: 'Shared mission plus regular meetings is how school orgs worked. Pick groups with committees, not one-off rallies.', freq: 'Weekly or biweekly', cost: 'Free',
+      shy: 'Med', friends: 'High', women: 'Med-High', fit: fit('Med', 'High if civic tech') },
+    { name: 'Bouldering gym', why: 'Chatting between attempts comes naturally, and beginners are welcome. It\'s a new hobby, so interest isn\'t guaranteed.', freq: 'Weekly or more', cost: 'Med',
+      shy: 'High', friends: 'High', women: 'Med', fit: fit('Low-Med', 'new') },
+    { name: 'Life drawing / urban sketching', why: 'Quiet side-by-side drawing, then casual chat. Fits your hobby and tends to have a mixed crowd.', freq: 'Weekly or biweekly', cost: 'Low-Med',
+      shy: 'High', friends: 'Med-High', women: 'High', fit: fit('High', 'drawing') },
+    { name: 'Film club', why: 'Built-in talking point (the movie), but it meets less often, so friendships form slowly.', freq: 'Biweekly or monthly', cost: 'Low',
+      shy: 'Med-High', friends: 'Med', women: 'Med-High', fit: fit('High', 'movies') },
+    { name: 'Discussion book club', why: 'Real conversation, but monthly meetings and a fixed reading list make bonding slow.', freq: 'Monthly', cost: 'Low',
+      shy: 'Med', friends: 'Med', women: 'Med-High', fit: fit('High', 'reading') },
+    { name: 'Dev/design build or co-working nights', why: 'Best for lasting friendships and uses your skills. The crowd skews male, so it\'s weaker for meeting women.', freq: 'Weekly or biweekly', cost: 'Free-Low',
+      shy: 'Med-High', friends: 'High', women: 'Low', fit: fit('High', 'your skills') },
+    { name: 'Class (dance, cooking, language)', why: 'A fixed cohort meets weekly, so bonds form fast. Costs more, and the topic may not interest you.', freq: 'Weekly', cost: 'Med',
+      shy: 'Med', friends: 'High', women: 'High', fit: fit('Low-Med') },
+    { name: 'Passive public spaces (cafe, eatery, park)', why: 'No built-in reason to talk to anyone, so it rarely leads to friendships. Best as free practice time around the activities above.', freq: 'Up to daily', cost: 'Free-Med', costNote: 'cafes and eateries add up',
+      shy: 'High', friends: 'Low', women: 'Low', fit: fit('Med', 'bring a book or sketchbook') }
+  ];
+
+  // first: the direction a first tap sorts in. Cheapest and most frequent
+  // lead; for ratings, best leads.
+  var COLUMNS = [
+    { key: 'name',    label: 'Activity',           first: 'asc',  type: 'text' },
+    { key: 'freq',    label: 'How often',          first: 'desc', type: 'freq' },
+    { key: 'cost',    label: 'Cost',               first: 'asc',  type: 'cost' },
+    { key: 'shy',     label: 'Shy-friendly',       first: 'desc', type: 'rating' },
+    { key: 'friends', label: 'Builds friendships', first: 'desc', type: 'rating' },
+    { key: 'women',   label: 'Meets women',        first: 'desc', type: 'rating' },
+    { key: 'fit',     label: 'Fits your interests', first: 'desc', type: 'fit' }
+  ];
+
+  var STORE_KEY = 'imago.social-activities.sort';
+  var HIDDEN_KEY = 'imago.social-activities.hidden';
+  var DEFAULT_SORT = { key: null, dir: 'asc' };
+  var sort = load();
+  var hidden = loadHidden();
+
+  var head = document.getElementById('head');
+  var body = document.getElementById('body');
+  var status = document.getElementById('status');
+  var resetBtn = document.getElementById('reset');
+  var colsEl = document.getElementById('cols');
+  var table = document.querySelector('table');
+  var sheet = document.getElementById('sheet');
+  var sheetTitle = document.getElementById('sheet-title');
+  var sheetBody = document.getElementById('sheet-body');
+  var sheetWhy = document.getElementById('sheet-why');
+
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (s && COLUMNS.some(function (c) { return c.key === s.key; }) && (s.dir === 'asc' || s.dir === 'desc')) return s;
+    } catch (e) {}
+    return { key: DEFAULT_SORT.key, dir: DEFAULT_SORT.dir };
+  }
+
+  // Hidden keys persist, so what you don't care about stays hidden next visit.
+  // The Activity column is the row label and can't be hidden.
+  function loadHidden() {
+    try {
+      var h = JSON.parse(localStorage.getItem(HIDDEN_KEY));
+      if (Array.isArray(h)) {
+        return h.filter(function (k) { return COLUMNS.some(function (c) { return c.key === k && k !== 'name'; }); });
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  function saveHidden() {
+    try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(hidden)); } catch (e) {}
+  }
+
+  function visibleColumns() {
+    return COLUMNS.filter(function (c) { return hidden.indexOf(c.key) === -1; });
+  }
+
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(sort)); } catch (e) {}
+  }
+
+  function value(row, col) {
+    switch (col.type) {
+      case 'text':   return row.name.toLowerCase();
+      case 'freq':   return FREQ[row.freq];
+      case 'cost':   return COST[row.cost];
+      case 'rating': return SCORE[row[col.key]];
+      case 'fit':    return row.fit.score;
+    }
+  }
+
+  function sorted() {
+    var rows = ROWS.map(function (r, i) { return { r: r, i: i }; });
+    if (!sort.key) return rows.map(function (x) { return x.r; });
+    var col = COLUMNS.filter(function (c) { return c.key === sort.key; })[0];
+    var sign = sort.dir === 'asc' ? 1 : -1;
+    rows.sort(function (a, b) {
+      var va = value(a.r, col), vb = value(b.r, col);
+      if (va < vb) return -sign;
+      if (va > vb) return sign;
+      return a.i - b.i; // ties keep list order
+    });
+    return rows.map(function (x) { return x.r; });
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  // Inner HTML for one value; shared by table cells and the detail sheet.
+  function content(row, col) {
+    switch (col.type) {
+      case 'text':
+        return esc(row.name);
+      case 'freq':
+        return esc(row.freq);
+      case 'cost':
+        return esc(row.cost) + (row.costNote ? '<span class="note">' + esc(row.costNote) + '</span>' : '');
+      case 'rating':
+        return '<span class="pill" data-s="' + SCORE[row[col.key]] + '">' + esc(row[col.key]) + '</span>';
+      case 'fit':
+        return '<span class="pill" data-s="' + row.fit.score + '">' + esc(row.fit.text) + '</span>' +
+          (row.fit.note ? '<span class="note">' + esc(row.fit.note) + '</span>' : '');
+    }
+  }
+
+  function cell(row, col) {
+    var plain = (col.type === 'freq' || (col.type === 'cost' && !row.costNote)) ? ' class="plain"' : '';
+    return '<td' + plain + '>' + content(row, col) + '</td>';
+  }
+
+  function renderHead(cols) {
+    head.innerHTML = cols.map(function (c) {
+      var aria = sort.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none';
+      return '<th scope="col" aria-sort="' + aria + '"><button type="button" data-key="' + c.key + '">' + esc(c.label) + '</button></th>';
+    }).join('');
+  }
+
+  function renderBody(cols) {
+    body.innerHTML = sorted().map(function (row) {
+      return '<tr tabindex="0" data-i="' + ROWS.indexOf(row) + '">' +
+        cols.map(function (c) { return cell(row, c); }).join('') + '</tr>';
+    }).join('');
+  }
+
+  function renderChips() {
+    var chips = COLUMNS.filter(function (c) { return c.key !== 'name'; }).map(function (c) {
+      var on = hidden.indexOf(c.key) === -1;
+      return '<button class="chip" type="button" data-col="' + c.key + '" aria-pressed="' + on + '">' + esc(c.label) + '</button>';
+    }).join('');
+    colsEl.innerHTML = '<span class="cols-label">Show</span>' + chips +
+      (hidden.length ? '<button class="link" type="button" id="show-all">Show all</button>' : '');
+  }
+
+  function render() {
+    var cols = visibleColumns();
+    // Keep each column ~110px so a few columns fit a phone without sideways scroll.
+    table.style.minWidth = (cols.length * 110 + 40) + 'px';
+    renderHead(cols);
+    renderBody(cols);
+    renderChips();
+    var col = COLUMNS.filter(function (c) { return c.key === sort.key; })[0];
+    var hiddenSort = col && hidden.indexOf(col.key) !== -1 ? ' (column hidden)' : '';
+    status.innerHTML = col ? 'Sorted by <b>' + esc(col.label) + '</b> ' + (col.type === 'text' ? (sort.dir === 'asc' ? '(A to Z)' : '(Z to A)') : (sort.dir === 'asc' ? '(low to high)' : '(high to low)')) + hiddenSort + '.' : '';
+    resetBtn.classList.toggle('show', !!sort.key);
+  }
+
+  function openSheet(i) {
+    var row = ROWS[i];
+    if (!row) return;
+    sheetTitle.textContent = row.name;
+    sheetWhy.textContent = row.why || '';
+    sheetWhy.hidden = !row.why;
+    // The sheet always lists every column, hidden or not.
+    sheetBody.innerHTML = COLUMNS.filter(function (c) { return c.key !== 'name'; }).map(function (c) {
+      return '<div class="dl-row"><dt>' + esc(c.label) + '</dt><dd>' + content(row, c) + '</dd></div>';
+    }).join('');
+    sheet.showModal();
+    sheet.scrollTop = 0;
+  }
+
+  head.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-key]');
+    if (!btn) return;
+    var key = btn.getAttribute('data-key');
+    if (sort.key === key) {
+      sort.dir = sort.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      sort.key = key;
+      sort.dir = COLUMNS.filter(function (c) { return c.key === key; })[0].first;
+    }
+    save();
+    render();
+    // render replaced the header, so put focus back for keyboard users
+    var again = head.querySelector('button[data-key="' + key + '"]');
+    if (again) again.focus({ preventScroll: true });
+  });
+
+  colsEl.addEventListener('click', function (e) {
+    var chip = e.target.closest('button[data-col]');
+    var showAll = e.target.closest('#show-all');
+    if (chip) {
+      var k = chip.getAttribute('data-col');
+      var at = hidden.indexOf(k);
+      if (at === -1) hidden.push(k); else hidden.splice(at, 1);
+    } else if (showAll) {
+      hidden = [];
+    } else {
+      return;
+    }
+    saveHidden();
+    render();
+    var again = chip && colsEl.querySelector('button[data-col="' + chip.getAttribute('data-col') + '"]');
+    if (again) again.focus({ preventScroll: true });
+  });
+
+  body.addEventListener('click', function (e) {
+    var tr = e.target.closest('tr[data-i]');
+    if (tr) openSheet(+tr.getAttribute('data-i'));
+  });
+
+  body.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var tr = e.target.closest('tr[data-i]');
+    if (!tr) return;
+    e.preventDefault();
+    openSheet(+tr.getAttribute('data-i'));
+  });
+
+  document.getElementById('sheet-close').addEventListener('click', function () { sheet.close(); });
+
+  // Tap on the dimmed backdrop closes the sheet.
+  sheet.addEventListener('click', function (e) {
+    if (e.target === sheet) sheet.close();
+  });
+
+  resetBtn.addEventListener('click', function () {
+    sort = { key: DEFAULT_SORT.key, dir: DEFAULT_SORT.dir };
+    save();
+    render();
+  });
+
+  render();
+})();
+</script>
+  <script src="pwa-register.js"></script>
+</body>
+</html>
