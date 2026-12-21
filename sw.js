@@ -62,6 +62,12 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // On-demand exercise lists are stored by the page itself (workouts.html keeps them in
+  // IndexedDB so it can forget the unused ones), so they bypass this cache.
+  if (url.pathname.includes('/data/exercises-')) {
+    return;
+  }
+
   // Cache first, refreshed in the background: pages and scripts open instantly from the
   // saved copy (all data is local anyway), and the newest version is fetched behind it for
   // the next open. A page not saved yet comes from the network and is saved for next time.
