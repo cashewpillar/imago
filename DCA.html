@@ -110,6 +110,10 @@ button.x { font: 500 12px var(--font-body); color: var(--muted); background: tra
         <button class="act ghost" type="button" id="bk_export">Export</button>
         <button class="act ghost" type="button" id="bk_import">Import</button>
       </div>
+      <div class="actions" id="bk_ask" hidden>
+        <button class="act" type="button" id="bk_yes">Replace my data</button>
+        <button class="act ghost" type="button" id="bk_no">Cancel</button>
+      </div>
       <p class="note" id="bk_msg" aria-live="polite">Export downloads both stages as a JSON file. Import replaces what is saved on this device.</p>
       <input type="file" id="bk_file" accept=".json,application/json" hidden>
     </div>
@@ -161,13 +165,17 @@ button.x { font: 500 12px var(--font-body); color: var(--muted); background: tra
 
   var defaults = {
     tab: 'fund',
-    fund: { cash: 1700, history: [], last: isoToday(), maxMonths: 4, minTicket: 50, price: 184, high: 196.38, drops: [5, 10, 20] },
+    plan: { savings: 23000, commission: 1.7, maxFee: 0.25, ret: 6 },
+    fund: { cash: 1700, history: [], last: isoToday(), maxMonths: 2, minTicket: 700, price: 184, high: 196.38, drops: [5, 10, 20] },
     fx:   { cash: 0, history: [], last: isoToday(), maxMonths: 4, minTicket: 5000, price: 59, high: 63, drops: [3, 5, 8] }
   };
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function normalize(s) {
     var out = clone(defaults);
     out.tab = s.tab === 'fx' ? 'fx' : 'fund';
+    if (s.plan && typeof s.plan === 'object') {
+      Object.keys(out.plan).forEach(function (f) { if (s.plan[f] !== undefined) out.plan[f] = num(s.plan[f]); });
+    }
     ['fund', 'fx'].forEach(function (k) {
       if (!s[k] || typeof s[k] !== 'object') return;
       Object.keys(out[k]).forEach(function (f) { if (s[k][f] !== undefined) out[k][f] = s[k][f]; });
@@ -190,6 +198,21 @@ button.x { font: 500 12px var(--font-body); color: var(--muted); background: tra
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
   var state = load();
+
+  function planHTML() {
+    function f(id, lab) { return '<div class="field"><label for="plan_' + id + '">' + lab + '</label><input id="plan_' + id + '" type="text" inputmode="decimal" autocomplete="off"></div>'; }
+    return '<details><summary>Savings and fees</summary><div class="body">' +
+      '<div class="fields">' + f('savings', 'Monthly savings (₱)') + f('commission', 'Commission per trade (USD)') +
+        f('maxFee', 'Max fee (% of a buy)') + f('ret', 'Expected yearly return (%)') + '</div>' +
+      '<div class="row"><span class="k">Suggested minimum buy</span><span class="v" id="plan_min"></span></div>' +
+      '<div class="row"><span class="k">Suggested max wait</span><span class="v" id="plan_wait"></span></div>' +
+      '<div class="row"><span class="k">Yearly fees</span><span class="v" id="plan_fee"></span></div>' +
+      '<div class="row"><span class="k">Yearly cost of waiting</span><span class="v" id="plan_drag"></span></div>' +
+      '<p class="note" id="plan_why"></p>' +
+      '<div class="actions"><button class="act ghost" type="button" id="plan_apply">Apply suggestions</button></div>' +
+      '<p class="note" id="plan_msg" aria-live="polite">Apply sets the minimum buy and max wait on Buy fund. Nothing changes until you tap it.</p>' +
+    '</div></details>';
+  }
 
   function panelHTML(k) {
     var c = CFG[k], p = k + '_', dropFields = '';
@@ -221,6 +244,7 @@ button.x { font: 500 12px var(--font-body); color: var(--muted); background: tra
         '</div>' +
         '<p class="note">The levels only rate how good the price is. Reaching the first level, or the max wait, triggers a buy of everything waiting.</p>' +
       '</div></details>' +
+      (k === 'fund' ? planHTML() : '') +
       '<details><summary>' + c.past + '</summary><div class="body">' +
         '<div class="hist" id="' + p + 'hist"></div>' +
         '<div class="fields">' +
@@ -306,7 +330,7 @@ button.x { font: 500 12px var(--font-body); color: var(--muted); background: tra
     } else if (r.trigger) {
       v.className = 'card verdict';
       big.textContent = 'Wait, below minimum';
-      det.textContent = c.fc(r.total) + ' is under your minimum of ' + c.fc(s.minTicket) + '. Add cash or lower the minimum in Settings.';
+      det.textContent = c.fc(r.total) + ' is under your minimum of ' + c.fc(s.minTicket) + '. Add ' + c.fc(s.minTicket - r.total) + ' more.';
     } else {
       v.className = 'card verdict';
       big.textContent = 'Wait';
@@ -314,7 +338,8 @@ button.x { font: 500 12px var(--font-body); color: var(--muted); background: tra
       var bits = [];
       if (first !== undefined) bits.push(c.name + ' at ' + c.fp(s.high * (1 - first / 100)) + ' or lower');
       bits.push('the time limit on ' + dateFmt(r.deadline));
-      det.textContent = 'Next trigger: ' + bits.join(', or ') + '.';
+      var where = c.name + (r.dd < 0 ? ' is ' + Math.abs(r.dd).toFixed(1) + '% above its high' : ' is ' + r.dd.toFixed(1) + '% below its high');
+      det.textContent = where + '. Next trigger: ' + bits.join(', or ') + '.';
     }
     btn.disabled = !go;
     if (!go) { btn.dataset.armed = ''; btn.textContent = c.rec; }
@@ -322,7 +347,37 @@ button.x { font: 500 12px var(--font-body); color: var(--muted); background: tra
     $('dot_' + k).className = 'dot' + (go ? ' on' : '');
   }
 
+  // Buys per year N = sqrt(r*A / 2c): fees (N*c) balance the growth lost while cash waits (r*A/2N).
+  function planCalc() {
+    var p = state.plan, rate = state.fx.price, ok = p.savings > 0 && rate > 0 && p.commission > 0 && p.maxFee > 0 && p.ret > 0;
+    if (!ok) return null;
+    var monthly = p.savings / rate, A = 12 * monthly, r = p.ret / 100, c = p.commission;
+    var minBuy = Math.round(c / (p.maxFee / 100));
+    var n = Math.sqrt(r * A / (2 * c));
+    var ideal = Math.min(6, Math.max(1, Math.round(12 / n * 2) / 2));
+    // A wait shorter than the time it takes to save the minimum buy would never reach it.
+    var floor = Math.ceil(minBuy / monthly * 2) / 2;
+    var wait = Math.min(6, Math.max(ideal, floor));
+    var buys = 12 / wait;
+    return { monthly: monthly, minBuy: minBuy, ideal: ideal, floor: floor, wait: wait,
+             fee: buys * c, drag: r * A / (2 * buys), A: A };
+  }
+  function renderPlan() {
+    var r = planCalc();
+    ['plan_min', 'plan_wait', 'plan_fee', 'plan_drag'].forEach(function (id) { $(id).textContent = r ? '' : 'Fill in all four fields'; });
+    $('plan_why').textContent = ''; $('plan_apply').disabled = !r;
+    if (!r) return;
+    var mo = function (n) { return n + (n === 1 ? ' month' : ' months'); };
+    $('plan_min').textContent = '$' + r.minBuy;
+    $('plan_wait').textContent = mo(r.wait);
+    $('plan_fee').textContent = usd(r.fee) + ' (' + (r.fee / r.A * 100).toFixed(2) + '%)';
+    $('plan_drag').textContent = usd(r.drag) + ' (' + (r.drag / r.A * 100).toFixed(2) + '%)';
+    $('plan_why').textContent = 'You save about ' + usd(r.monthly) + ' a month. ' + '$' + r.minBuy + ' keeps the fee under ' + state.plan.maxFee + '% of a buy.' +
+      (r.floor > r.ideal ? ' Fees alone say ' + mo(r.ideal) + ', but that much saving is under the minimum buy, so ' + mo(r.wait) + '.' : '');
+  }
+
   function renderAll() {
+    renderPlan();
     render('fund'); render('fx');
     var t = state.tab;
     $('panel_fund').hidden = t !== 'fund'; $('panel_fx').hidden = t !== 'fx';
@@ -381,6 +436,18 @@ button.x { font: 500 12px var(--font-body); color: var(--muted); background: tra
     });
   });
 
+  ['savings', 'commission', 'maxFee', 'ret'].forEach(function (f) {
+    $('plan_' + f).value = state.plan[f];
+    $('plan_' + f).addEventListener('input', function () { state.plan[f] = num($('plan_' + f).value); save(); renderAll(); });
+  });
+  $('plan_apply').addEventListener('click', function () {
+    var r = planCalc();
+    if (!r) return;
+    state.fund.minTicket = r.minBuy; state.fund.maxMonths = r.wait;
+    save(); fillInputs('fund'); renderAll();
+    $('plan_msg').textContent = 'Applied: minimum buy ' + usd(r.minBuy) + ', max wait ' + r.wait + (r.wait === 1 ? ' month.' : ' months.');
+  });
+
   $('tab_fund').addEventListener('click', function () { state.tab = 'fund'; save(); renderAll(); });
   $('tab_fx').addEventListener('click', function () { state.tab = 'fx'; save(); renderAll(); });
 
@@ -397,7 +464,14 @@ button.x { font: 500 12px var(--font-body); color: var(--muted); background: tra
     bkMsg('Exported ' + (state.fund.history.length + state.fx.history.length) + ' past entries and your settings.');
   });
 
+  var pending = null;
   $('bk_import').addEventListener('click', function () { $('bk_file').value = ''; $('bk_file').click(); });
+  $('bk_no').addEventListener('click', function () { pending = null; $('bk_ask').hidden = true; bkMsg('Import cancelled.'); });
+  $('bk_yes').addEventListener('click', function () {
+    if (!pending) return;
+    try { localStorage.setItem(KEY, JSON.stringify(pending)); } catch (e) { bkMsg('Import failed: could not save.'); return; }
+    location.reload();
+  });
   $('bk_file').addEventListener('change', function () {
     var file = $('bk_file').files[0];
     if (!file) return;
@@ -407,11 +481,9 @@ button.x { font: 500 12px var(--font-body); color: var(--muted); background: tra
       var data;
       try { data = JSON.parse(reader.result); } catch (e) { bkMsg('Import failed: not valid JSON.'); return; }
       if (!data || data.type !== BACKUP_TYPE || !data.state || typeof data.state !== 'object') { bkMsg('Not a VWRA Entry Planner backup file.'); return; }
-      var next = normalize(data.state);
-      var n = next.fund.history.length + next.fx.history.length;
-      if (!confirm('Replace everything saved here with this backup (' + n + ' past entries)?')) return;
-      try { localStorage.setItem(KEY, JSON.stringify(next)); } catch (e) { bkMsg('Import failed: could not save.'); return; }
-      location.reload();
+      pending = normalize(data.state);
+      bkMsg('Replace everything saved here with this backup (' + (pending.fund.history.length + pending.fx.history.length) + ' past entries)?');
+      $('bk_ask').hidden = false;
     };
     reader.readAsText(file);
   });
