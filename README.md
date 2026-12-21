@@ -23,6 +23,7 @@ node scripts/register-html.js
     - Reset and import
 1. Remember last inputs state on refresh if appropriate UI/UX
 1. Mobile-first
+1. Make me an MVP, referencing food-v2 and savings and expenses since lots of good uiux principles at play there
 
 ## PWA caching
 
