@@ -15,15 +15,16 @@ node scripts/register-html.js
 ```
 
 ## Guide
-1. Dexie.js for storage
-1. Vanilla HTML and JS
-1. Light mode only
-1. Core features
-    - Import/export (UUID, idempotent records)
-    - Reset and import
-1. Remember last inputs state on refresh if appropriate UI/UX
-1. Mobile-first
-1. Make me an MVP, referencing food-v2 and savings and expenses since lots of good uiux principles at play there
+
+Not every rule fits every idea. `rules/` splits them by intent, and `CLAUDE.md` says which to read.
+
+| File | Covers |
+|---|---|
+| `rules/core.md` | Vanilla JS, mobile-first, light mode, offline, page head |
+| `rules/prototype.md` | Picking rules by intent, MVP bar, tiers, graduation |
+| `rules/ui.md` | Tokens, layout, sheets, toasts, chips, empty states |
+| `rules/data-app.md` | Dexie, UUIDs, import/export/reset, remembered state |
+| `rules/components.md` | Proven sliders, charts, timelines, with source pages |
 
 ## PWA caching
 
