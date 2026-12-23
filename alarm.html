@@ -36,6 +36,24 @@ main{flex:1;display:flex;flex-direction:column;justify-content:center;align-item
 .step-btn{background:var(--bg);border:1px solid var(--border);border-radius:var(--r);width:40px;height:40px;font-size:20px;line-height:1;cursor:pointer;color:var(--text-muted);display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .step-btn:active{background:var(--border-strong);color:var(--text)}
 .field-unit{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-faint)}
+
+.dinner{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:16px 18px}
+.dinner-top{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}
+.dinner-top input[type=time]{padding:6px 10px;font-size:22px;font-weight:600;font-family:inherit;color:var(--text);border:1px solid var(--border);border-radius:var(--r);background:var(--surface);min-height:44px}
+.btn{background:var(--bg);border:1px solid var(--border);border-radius:var(--r);min-height:44px;padding:0 14px;font-size:14px;font-family:inherit;color:var(--text-muted);cursor:pointer;touch-action:manipulation}
+.btn:active{background:var(--border-strong);color:var(--text)}
+.btn.ghost{border-color:transparent;background:none;color:var(--text-faint)}
+.chips{display:flex;justify-content:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+.chip{display:flex;flex-direction:column;align-items:center;min-width:92px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg);font-family:inherit;color:var(--text-muted);cursor:pointer;touch-action:manipulation}
+.chip b{font-size:16px;color:var(--text)}
+.chip span{font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#dfe6f5}
+.chip[aria-pressed=true] b{color:#fff}
+.bed{margin-top:14px;text-align:center;font-size:13px;color:var(--text-muted);min-height:40px}
+.bed strong{font-size:18px;color:var(--text);font-variant-numeric:tabular-nums}
+.bed .sub{display:block;font-size:12px;color:var(--text-faint);margin-top:2px}
+.bed.ok strong{color:#2f7a4d}
+.bed.wait strong{color:#a8641c}
 </style>
 <meta name="theme-color" content="#f7f6f2">
 <meta name="mobile-web-app-capable" content="yes">
@@ -80,6 +98,21 @@ main{flex:1;display:flex;flex-direction:column;justify-content:center;align-item
       </div>
     </div>
   </section>
+
+  <section class="dinner">
+    <div class="goal-lbl">Dinner today</div>
+    <div class="dinner-top">
+      <input id="dinner" type="time" aria-label="Dinner time">
+      <button class="btn" id="dinnerNow" type="button">Just now</button>
+      <button class="btn ghost" id="dinnerClear" type="button" hidden>Clear</button>
+    </div>
+    <div class="chips" id="gaps">
+      <button class="chip" type="button" data-gap="120" aria-pressed="false"><b>2h</b><span>Light</span></button>
+      <button class="chip" type="button" data-gap="150" aria-pressed="false"><b>2.5h</b><span>Normal</span></button>
+      <button class="chip" type="button" data-gap="180" aria-pressed="false"><b>3h</b><span>Full</span></button>
+    </div>
+    <div class="bed" id="bed" aria-live="polite">Set when you ate to see your earliest bedtime.</div>
+  </section>
 </main>
 
 <script>
@@ -92,8 +125,43 @@ const els = {
   period: document.getElementById('period'),
   day: document.getElementById('day'),
   hours: document.getElementById('hours'),
-  minutes: document.getElementById('minutes')
+  minutes: document.getElementById('minutes'),
+  dinner: document.getElementById('dinner'),
+  dinnerNow: document.getElementById('dinnerNow'),
+  dinnerClear: document.getElementById('dinnerClear'),
+  gaps: document.getElementById('gaps'),
+  bed: document.getElementById('bed')
 };
+
+// Dinner: time resets daily, gap (how full) is remembered.
+const DINNER_KEY = 'imago-alarm-dinner';
+const GAP_KEY = 'imago-alarm-dinner-gap';
+const DEFAULT_GAP = 150;
+const ROLLOVER_HOUR = 4; // a new "day" starts at 4 AM, so a late night keeps tonight's dinner
+
+function dayKey(d) {
+  const x = new Date(d.getTime() - ROLLOVER_HOUR * 3600000);
+  return x.getFullYear() + '-' + (x.getMonth() + 1) + '-' + x.getDate();
+}
+
+function loadDinner() {
+  try {
+    const o = JSON.parse(localStorage.getItem(DINNER_KEY));
+    if (o && o.day === dayKey(new Date()) && /^\d{2}:\d{2}$/.test(o.time)) return o.time;
+  } catch (e) {}
+  return '';
+}
+
+function loadGap() {
+  try {
+    const n = parseInt(localStorage.getItem(GAP_KEY), 10);
+    if ([120, 150, 180].includes(n)) return n;
+  } catch (e) {}
+  return DEFAULT_GAP;
+}
+
+let dinnerTime = loadDinner();
+let dinnerGap = loadGap();
 
 function loadMinutes() {
   try {
@@ -131,6 +199,57 @@ function dayLabel(now, wake) {
   return wake.toLocaleDateString(undefined, { weekday: 'long' });
 }
 
+function fmtTime(d) {
+  return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(d);
+}
+
+function fmtDur(min) {
+  const h = Math.floor(min / 60), m = min % 60;
+  return h ? (m ? h + 'h ' + m + 'm' : h + 'h') : m + 'm';
+}
+
+// Dinner clock time -> a real Date. Times before the rollover hour belong to the next calendar day.
+function dinnerDate(now) {
+  const [h, m] = dinnerTime.split(':').map(Number);
+  const base = new Date(now.getTime() - ROLLOVER_HOUR * 3600000);
+  const d = new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, m);
+  if (h < ROLLOVER_HOUR) d.setDate(d.getDate() + 1);
+  return d;
+}
+
+function saveDinner(time) {
+  dinnerTime = time;
+  try {
+    if (time) localStorage.setItem(DINNER_KEY, JSON.stringify({ day: dayKey(new Date()), time }));
+    else localStorage.removeItem(DINNER_KEY);
+  } catch (e) {}
+  renderDinner();
+}
+
+function renderDinner() {
+  const now = new Date();
+  if (dinnerTime && !loadDinner()) dinnerTime = ''; // day rolled over
+  if (document.activeElement !== els.dinner) els.dinner.value = dinnerTime;
+  els.dinnerClear.hidden = !dinnerTime;
+  els.gaps.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(parseInt(c.dataset.gap, 10) === dinnerGap)));
+
+  els.bed.className = 'bed';
+  if (!dinnerTime) {
+    els.bed.textContent = 'Set when you ate to see your earliest bedtime.';
+    return;
+  }
+  const bedtime = new Date(dinnerDate(now).getTime() + dinnerGap * 60000);
+  const left = Math.ceil((bedtime - now) / 60000);
+  const wake = new Date(Math.max(bedtime.getTime(), now.getTime()) + sleepMinutes * 60000);
+  if (left > 0) {
+    els.bed.className = 'bed wait';
+    els.bed.innerHTML = 'Sleep no earlier than <strong>' + fmtTime(bedtime) + '</strong><span class="sub">in ' + fmtDur(left) + ' · sleep then, wake ' + fmtTime(wake) + '</span>';
+  } else {
+    els.bed.className = 'bed ok';
+    els.bed.innerHTML = '<strong>Ready for bed</strong><span class="sub">since ' + fmtTime(bedtime) + ' · sleep now, wake ' + fmtTime(wake) + '</span>';
+  }
+}
+
 function render() {
   const now = new Date();
   const wake = new Date(now.getTime() + sleepMinutes * 60000);
@@ -139,6 +258,7 @@ function render() {
   els.clock.textContent = get('hour') + ':' + get('minute');
   els.period.textContent = get('dayPeriod');
   els.day.textContent = dayLabel(now, wake);
+  renderDinner();
 }
 
 document.querySelectorAll('.step-btn').forEach(btn => {
@@ -146,6 +266,20 @@ document.querySelectorAll('.step-btn').forEach(btn => {
 });
 els.hours.addEventListener('change', readInputs);
 els.minutes.addEventListener('change', readInputs);
+
+els.dinner.addEventListener('change', () => saveDinner(els.dinner.value));
+els.dinnerNow.addEventListener('click', () => {
+  const n = new Date();
+  saveDinner(String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'));
+});
+els.dinnerClear.addEventListener('click', () => saveDinner(''));
+els.gaps.addEventListener('click', e => {
+  const c = e.target.closest('.chip');
+  if (!c) return;
+  dinnerGap = parseInt(c.dataset.gap, 10);
+  try { localStorage.setItem(GAP_KEY, String(dinnerGap)); } catch (e) {}
+  renderDinner();
+});
 
 syncInputs();
 render();
