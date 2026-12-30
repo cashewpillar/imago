@@ -1,4 +1,4 @@
-const CACHE_NAME = 'imago-shell-v15';
+const CACHE_NAME = 'imago-shell-v16';
 // Only the launcher shell is precached. Every other page is cached the
 // first time it's opened online (see the fetch handler's runtime cache),
 // so an install stays small no matter how many prototypes pile up here.
@@ -62,8 +62,8 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // On-demand exercise lists are stored by the page itself (exercises.html keeps them in
-  // IndexedDB so it can forget the unused ones), so they bypass this cache.
+  // The exercise lists in data/ are only a build input: exercises-table.html embeds its own copy
+  // (scripts/exercises-table.config.json), so the raw files are never cached here.
   if (url.pathname.includes('/data/exercises-')) {
     return;
   }

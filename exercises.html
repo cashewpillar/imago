@@ -6,7 +6,6 @@
 <title>Exercises</title>
 <script src="scripts/dexie.min.js"></script>
 <script src="exercises-data.js"></script>
-<script src="exercises-more-index.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -148,9 +147,8 @@ dialog h2{font-size:16px;font-weight:600;margin-bottom:4px}
 .primary{width:100%;margin-top:14px;background:var(--accent);color:#fff;border:0;border-radius:var(--r);padding:13px;font-size:16px;font-weight:600}
 .primary:active{opacity:.85}
 .actions{display:flex;gap:8px;margin-top:16px}
-.actions button,.menu button,.ghost{flex:1;padding:11px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg);font-weight:500}
+.actions button,.menu button,.menu a{flex:1;padding:11px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg);font-weight:500}
 .actions .save{background:var(--accent);border-color:var(--accent);color:#fff}
-.ghost{flex:none;width:100%;margin-top:10px}
 .danger{color:var(--danger)}
 .cap{font-size:12px;color:var(--text-muted);text-align:center;margin-top:2px}
 details{margin-top:14px;border-top:1px solid var(--border);padding-top:10px}
@@ -158,61 +156,14 @@ summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--text-muted)}
 details ol{padding-left:20px;margin-top:8px;color:#3f3f46;font-size:14px}
 details li{margin-bottom:4px}
 .menu{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-.menu button{text-align:left;flex:none}
+.menu button,.menu a{text-align:left;flex:none}
+.menu a{display:block;text-decoration:none;color:inherit;border-color:var(--accent);background:var(--accent-soft)}
 .menu small{display:block;font-weight:400;color:var(--text-muted);font-size:12px}
 
 #drawer{margin:0 0 0 auto;max-width:none;width:min(92vw,380px);height:100dvh;max-height:100dvh;border-radius:var(--rl) 0 0 var(--rl)}
 .devbadge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;background:#18181b;color:#fff;border-radius:4px;padding:1px 6px;margin-right:6px;vertical-align:1px}
 .dsec{margin-top:18px}
-.pick{margin-top:8px;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
-.pk{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface);border:0;border-bottom:1px solid var(--border);padding:9px 10px;min-height:48px}
-.pk:last-child{border-bottom:0}
-.pk:active:not(:disabled){background:var(--bg)}
-.pk:disabled{cursor:default}
-.pk-main{flex:1;min-width:0}
-.pk-name{display:block;font-weight:600;line-height:1.25}
-.pk-meta{display:block;font-size:12px;color:var(--text-muted)}
-.pk-act{flex:0 0 auto;font-size:12px;font-weight:600;color:var(--accent)}
-.pk-act.add{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-size:18px;line-height:28px;text-align:center}
-.pk.off .pk-name{color:var(--text-muted);font-weight:500}
-.pk.off .pk-act{color:var(--text-faint)}
-.pick-note{padding:10px;font-size:13px;color:var(--text-muted);text-align:center}
-.pick-note.err{color:var(--danger)}
 [hidden]{display:none!important}
-
-#more .hist-head{margin-bottom:6px}
-#more-q{margin-top:6px}
-.frow{margin-top:10px}
-.flbl{font-size:12px;color:var(--text-muted);margin-bottom:4px}
-.chip .cnt{font-size:11px;opacity:.7;font-weight:400}
-.fbar{display:flex;align-items:center;gap:10px;margin-top:12px}
-.fbar #f-count{font-weight:600;font-variant-numeric:tabular-nums}
-.fbar .grow{flex:1}
-.fbar #f-surprise{color:var(--accent);font-weight:600}
-.fhid{font-size:13px;color:var(--text-muted);margin-top:6px}
-.fhid:empty{display:none}
-.fhid .link{font-size:13px;padding:0}
-#more-res{margin-top:10px}
-#more-res:empty{display:none}
-#more-paging{margin-top:8px}
-.mgear{margin-top:10px;text-align:left}
-.mgear .link{text-align:left;line-height:1.4}
-#more-toggle{padding:0}
-
-.gear-row{padding:10px 0;border-bottom:1px solid var(--border)}
-.gear-row:last-child{border-bottom:0}
-.gear-top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
-.gear-name{font-weight:600}
-.seg{display:flex;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
-.seg button{flex:1;background:var(--bg);border:0;border-right:1px solid var(--border);padding:8px 4px;font-size:13px;color:var(--text-muted)}
-.seg button:last-child{border-right:0}
-.seg button.on{background:var(--accent);color:#fff}
-.gear-label{margin-top:6px}
-
-.dl{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
-.dl-main{flex:1;min-width:0}
-.dl-main b{display:block}
-.dl-main span{font-size:12px;color:var(--text-muted)}
 
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--text);color:#fff;padding:10px 16px;border-radius:var(--r);font-size:13px;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;max-width:90vw;text-align:center;z-index:2000}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -230,7 +181,7 @@ details li{margin-bottom:4px}
 <header>
   <div class="bar">
     <h1>Exercises</h1>
-    <button class="icon-btn" id="burger" type="button" aria-label="Dev menu">☰</button>
+    <button class="icon-btn" id="burger" data-opens="drawer" type="button" aria-label="Dev menu">☰</button>
   </div>
   <nav class="tabs" aria-label="View">
     <button class="tab" type="button" data-view="today">Today</button>
@@ -266,31 +217,6 @@ details li{margin-bottom:4px}
       <div id="ex-list"></div>
     </section>
 
-    <section class="card" id="more" aria-label="More exercises for this body part">
-      <div class="hist-head">
-        <div class="lbl" id="more-lbl">More</div>
-        <div class="tot" id="more-tot"></div>
-        <button class="link" id="more-toggle" type="button" aria-expanded="false" hidden>Hide</button>
-      </div>
-      <div id="more-load"></div>
-      <div id="more-panel" hidden>
-        <input id="more-q" type="search" placeholder="Search by name or muscle" autocomplete="off" aria-label="Search exercises">
-        <div class="frow"><div class="flbl">Equipment</div><div class="chips" id="f-gear"></div></div>
-        <div class="frow"><div class="flbl">Level</div><div class="chips" id="f-level"></div></div>
-        <div class="frow"><div class="flbl">Type</div><div class="chips" id="f-type"></div></div>
-        <div class="fbar">
-          <span id="f-count"></span>
-          <button class="link" id="f-reset" type="button" hidden>Reset filters</button>
-          <span class="grow"></span>
-          <button class="chip" id="f-surprise" type="button">Surprise me</button>
-        </div>
-        <div class="fhid" id="f-hidden"></div>
-        <div class="pick" id="more-res"></div>
-        <button class="ghost" id="more-paging" type="button" hidden></button>
-      </div>
-      <div class="mgear" id="more-gear"></div>
-    </section>
-
     <section>
       <div class="hist-head">
         <div class="lbl" id="log-lbl">Logged</div>
@@ -324,13 +250,13 @@ details li{margin-bottom:4px}
 </main>
 
 <!-- Exercise: glyph, steps, log form -->
-<dialog id="exd">
+<dialog id="exd" data-testid="modal">
   <div class="dhead">
     <div>
       <h2 id="exd-name"></h2>
       <div class="tags" id="exd-tags"></div>
     </div>
-    <button class="icon-btn" id="exd-close" type="button" aria-label="Close">✕</button>
+    <button class="icon-btn" id="exd-close" data-testid="modal-close" type="button" aria-label="Close">✕</button>
   </div>
   <div id="exd-glyph"></div>
   <div class="cap" id="exd-cap"></div>
@@ -350,52 +276,41 @@ details li{margin-bottom:4px}
   <details id="exd-how"><summary>How to</summary><ol id="exd-steps"></ol></details>
 </dialog>
 
-<!-- My gear -->
-<dialog id="gd">
-  <div class="dhead">
-    <div><h2>My gear</h2><div class="tot">Exercises that need gear you don't have stay hidden. A stand-in counts as having it.</div></div>
-    <button class="icon-btn" id="gd-close" type="button" aria-label="Close">✕</button>
-  </div>
-  <div id="gd-list"></div>
-</dialog>
-
 <!-- A day from week/month -->
-<dialog id="dayd">
+<dialog id="dayd" data-testid="modal">
   <div class="dhead">
     <div><h2 id="dayd-title"></h2><div class="tot" id="dayd-tot"></div></div>
-    <button class="icon-btn" id="dayd-close" type="button" aria-label="Close">✕</button>
+    <button class="icon-btn" id="dayd-close" data-testid="modal-close" type="button" aria-label="Close">✕</button>
   </div>
   <div id="dayd-list"></div>
   <button class="primary" id="dayd-log" type="button">Log on this day</button>
 </dialog>
 
 <!-- Dev drawer: data tools only -->
-<dialog id="drawer">
+<dialog id="drawer" data-testid="modal">
   <div class="dhead">
     <h2><span class="devbadge">DEV</span>Dev tools</h2>
-    <button class="icon-btn" id="drawer-close" type="button" aria-label="Close">✕</button>
+    <button class="icon-btn" id="drawer-close" data-testid="modal-close" type="button" aria-label="Close">✕</button>
   </div>
-  <p class="muted" style="font-size:13px" id="cat-info"></p>
+  <div class="menu">
+    <a href="exercises-table.html" id="m-browse">Browse all exercises<small>Table to filter, sort and shortlist</small></a>
+  </div>
+  <p class="muted" style="font-size:13px;margin-top:14px" id="cat-info"></p>
 
   <div class="dsec">
     <div class="lbl">Data</div>
     <div class="menu">
-      <button type="button" id="m-export">Export<small>Download logs and gear as JSON</small></button>
+      <button type="button" id="m-export">Export<small>Download your logs as JSON</small></button>
       <button type="button" id="m-import">Import<small>Merge a backup. Safe to repeat, matched by ID</small></button>
       <button type="button" id="m-replace">Reset and import<small>Wipe everything, then load a backup</small></button>
-      <button type="button" id="m-reset" class="danger">Reset<small>Delete all logs and gear settings</small></button>
+      <button type="button" id="m-reset" class="danger">Reset<small>Delete all logs</small></button>
     </div>
   </div>
 
-  <div class="dsec" id="dl-sec">
-    <div class="lbl">Downloaded exercises</div>
-    <div id="dl-list"></div>
-    <button class="ghost" id="dl-free" type="button"></button>
-  </div>
 </dialog>
 
 <!-- Edit a log -->
-<dialog id="edd">
+<dialog id="edd" data-testid="modal">
   <form id="edd-form" autocomplete="off">
     <h2 id="edd-name">Edit entry</h2>
     <div class="row"><div><label for="e-date">Date</label><input id="e-date" type="date" required></div></div>
@@ -407,7 +322,7 @@ details li{margin-bottom:4px}
     <div class="field"><textarea id="e-note" rows="3" placeholder="Note (optional)" aria-label="Note"></textarea></div>
     <div class="actions">
       <button type="button" class="danger" id="e-delete">Delete</button>
-      <button type="button" id="e-cancel">Cancel</button>
+      <button type="button" id="e-cancel" data-testid="modal-close">Cancel</button>
       <button type="submit" class="save">Save</button>
     </div>
   </form>
@@ -420,40 +335,29 @@ details li{margin-bottom:4px}
 // Storage names below still say "workouts" on purpose: renaming them would orphan existing logs and backups.
 const db = new Dexie('WorkoutsDB');
 db.version(1).stores({ logs: 'id, date, exerciseId, updatedAt', wishlist: 'id, kind, exerciseId, updatedAt' });
-// v2: wishlist is gone; downloaded exercise lists and gear settings are new.
+// v2: wishlist is gone. partCache (downloaded lists) and settings (gear) are no longer used by the page, but stay in the schema so no data is dropped.
 db.version(2).stores({ logs: 'id, date, exerciseId, updatedAt', wishlist: null, partCache: 'part, lastUsedAt', settings: 'key' });
 
 const UI_KEY = 'imago-workouts-ui';
 const BACKUP_TYPE = 'workouts-backup';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const STALE_DAYS = 60;      // a downloaded list nobody used or logged from for this long is cleared at startup
-const PAGE = 40;            // rows shown per "Show more"
-const LEVELS = ['beginner', 'intermediate', 'expert'];
 const TYPE_LABEL = { strength: 'Strength', stretching: 'Stretch', plyometrics: 'Explosive', cardio: 'Cardio', powerlifting: 'Powerlifting', 'olympic weightlifting': 'Olympic lifts', strongman: 'Strongman' };
-const GEAR_STATES = ['have', 'stand', 'none'];
 
 const $ = id => document.getElementById(id);
 const EX = new Map(WORKOUT_EXERCISES.map(e => [e.id, e]));      // drawn, ships with the page
 const PARTS = new Map(WORKOUT_PARTS.map(p => [p.id, p]));
-const more = new Map();     // part -> downloaded exercises (from the on-device cache)
-const partMeta = new Map(); // part -> { loadedAt, lastUsedAt, size }
-let MOREX = new Map();      // id -> downloaded exercise, across parts
 
 // ── Remembered UI state ─────────────────────────────────────────────────────
-// View, body part, glyph mode, last sets/reps/seconds and the More filters survive refresh.
+// View, body part, glyph mode and last sets/reps/seconds survive refresh.
 // The date always starts on today (start of the day).
-const ui = Object.assign({ view: 'today', part: 'core', sets: 3, reps: 12, seconds: 30, glyphMode: 'anim',
-  moreOpen: false, fLevel: 'all', fType: 'all', fGear: [], fAll: false }, loadUi());
+const ui = Object.assign({ view: 'today', part: 'core', sets: 3, reps: 12, seconds: 30, glyphMode: 'anim' }, loadUi());
+// Filters of the removed "More" card; drop them from the saved prefs.
+for (const k of ['moreOpen', 'fLevel', 'fType', 'fGear', 'fAll']) delete ui[k];
 if (!['today', 'week', 'month'].includes(ui.view)) ui.view = 'today';
 if (!PARTS.has(ui.part)) ui.part = 'core';
 // Animate became the default. Saved prefs only held the old default 'side', so reset them once.
 if (ui.gmVer !== 2) { ui.glyphMode = 'anim'; ui.gmVer = 2; }
 if (ui.glyphMode !== 'side') ui.glyphMode = 'anim';
-ui.moreOpen = ui.moreOpen === true;
-ui.fAll = ui.fAll === true;
-if (ui.fLevel !== 'all' && !LEVELS.includes(ui.fLevel)) ui.fLevel = 'all';
-if (typeof ui.fType !== 'string') ui.fType = 'all';
-ui.fGear = Array.isArray(ui.fGear) ? ui.fGear.filter(x => typeof x === 'string') : [];
 
 function loadUi() { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch (e) { return {}; } }
 function saveUi() { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch (e) {} }
@@ -474,15 +378,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const fmtShort = s => pdate(s).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 const fmtSecs = n => n < 60 ? `${n}s` : `${Math.floor(n / 60)}m${n % 60 ? ` ${n % 60}s` : ''}`;
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
-const gearName = t => t === 'e-z curl bar' ? 'EZ curl bar' : cap1(t);
 const typeName = c => TYPE_LABEL[c] || cap1(c);
-const ago = ms => { const d = Math.floor((Date.now() - ms) / 86400000); return d < 1 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; };
 
-// A logged exercise is either drawn (EX), downloaded (MOREX) or neither (list freed): non-drawn logs
-// carry their own name and part so history never depends on a download still being around.
-const exOf = id => EX.get(id) || MOREX.get(id) || null;
-const nameOf = l => EX.get(l.exerciseId)?.name || l.name || MOREX.get(l.exerciseId)?.name || l.exerciseId;
-const partOfLog = l => EX.get(l.exerciseId)?.part || (PARTS.has(l.part) ? l.part : null) || MOREX.get(l.exerciseId)?.part || null;
+// A logged exercise is either drawn (EX) or not (older logs of downloaded exercises): non-drawn logs
+// carry their own name and part, so history never depends on any list being around.
+const nameOf = l => EX.get(l.exerciseId)?.name || l.name || l.exerciseId;
+const partOfLog = l => EX.get(l.exerciseId)?.part || (PARTS.has(l.part) ? l.part : null);
 
 function uuid() {
   if (crypto.randomUUID) return crypto.randomUUID();
@@ -508,7 +409,6 @@ const intIn = (v, min, max) => { const n = Number(v); return Number.isInteger(n)
 
 // ── State ───────────────────────────────────────────────────────────────────
 let logs = [];            // oldest first
-let gear = new Map();     // equipment type -> { state, label }
 let byDate = new Map();
 let viewDate = todayStr();
 let followToday = true;
@@ -522,10 +422,6 @@ let importMode = 'merge';
 async function reload() {
   logs = await db.logs.toArray();
   logs.sort((a, b) => a.createdAt - b.createdAt);
-  gear = new Map();
-  for (const r of await db.settings.where('key').startsWith('gear:').toArray()) {
-    if (GEAR_STATES.includes(r.state)) gear.set(r.key.slice(5), { state: r.state, label: r.label || '' });
-  }
   byDate = new Map();
   for (const l of logs) { if (!byDate.has(l.date)) byDate.set(l.date, []); byDate.get(l.date).push(l); }
   renderAll();
@@ -549,23 +445,6 @@ function amount(l) {
   if (l.seconds) return `${l.sets} × ${fmtSecs(l.seconds)}`;
   if (l.reps) return `${l.sets} × ${l.reps}`;
   return `${l.sets} sets`;
-}
-
-// ── My gear ─────────────────────────────────────────────────────────────────
-// Per equipment type: have it, have a stand-in for it (a 1 L water bottle for a dumbbell), or don't.
-// Only body weight is assumed. Exercises needing gear you don't have are hidden until you ask.
-const gearOf = t => gear.get(t) || { state: t === 'body only' ? 'have' : 'none', label: '' };
-const gearUsable = t => gearOf(t).state !== 'none';
-function gearTag(t) {
-  const g = gearOf(t);
-  return g.state === 'stand' ? `${t} · stand-in${g.label ? ': ' + g.label : ''}` : t;
-}
-function gearSummary() {
-  const have = WORKOUT_GEAR_TYPES.map(x => x[0]).filter(gearUsable).map(t => {
-    const g = gearOf(t);
-    return g.state === 'stand' && g.label ? `${gearName(t)} (${g.label})` : gearName(t);
-  });
-  return have.length ? have.join(', ') : 'nothing';
 }
 
 // ── Body map ────────────────────────────────────────────────────────────────
@@ -617,14 +496,14 @@ function renderToday() {
     : `${esc(fmtShort(viewDate))}<small>${esc(pdate(viewDate).getFullYear())}</small>`;
   $('d-back-wrap').hidden = isToday;
 
-  // Quick log: most recent distinct exercises (drawn, downloaded, or just remembered from a log)
+  // Quick log: most recent distinct drawn exercises (the dialog needs the full exercise)
   const seen = [];
   for (let i = logs.length - 1; i >= 0 && seen.length < 6; i--) {
     const l = logs[i];
-    if (!seen.some(s => s.exerciseId === l.exerciseId) && (exOf(l.exerciseId) || l.name)) seen.push(l);
+    if (!seen.some(s => s.exerciseId === l.exerciseId) && EX.has(l.exerciseId)) seen.push(l);
   }
   $('quick-sec').hidden = !seen.length;
-  $('quick').innerHTML = seen.map(l => `<button type="button" class="chip" data-ex="${esc(l.exerciseId)}">${esc(nameOf(l))}</button>`).join('');
+  $('quick').innerHTML = seen.map(l => `<button type="button" class="chip" data-opens="exd" data-ex="${esc(l.exerciseId)}">${esc(nameOf(l))}</button>`).join('');
 
   // Map + part chips
   $('map').innerHTML = mapSVG(ui.part, donePartsFor(viewDate), true);
@@ -640,10 +519,10 @@ function renderToday() {
   $('ex-list').innerHTML = list.map(e => {
     const mine = dayLogs.filter(l => l.exerciseId === e.id);
     const done = mine.length ? `<span class="exc-done">${esc(mine.map(amount).join(', '))}</span>` : '';
-    const tags = [`<span class="tag">${esc(e.level)}</span>`, `<span class="tag">${esc(gearTag(e.equipment))}</span>`];
+    const tags = [`<span class="tag">${esc(e.level)}</span>`, `<span class="tag">${esc(e.equipment)}</span>`];
     if (e.mode === 'hold') tags.push('<span class="tag hot">hold</span>');
     return `<div class="exc" data-ex="${esc(e.id)}">
-      <button type="button" class="exc-open" data-ex="${esc(e.id)}">
+      <button type="button" class="exc-open" data-opens="exd" data-ex="${esc(e.id)}">
         <div class="exc-head"><span class="exc-name">${esc(e.name)}</span>${done}</div>
         <div class="tags">${tags.join('')}</div>
       </button>
@@ -651,8 +530,6 @@ function renderToday() {
       ${gmodeHTML(e)}
     </div>`;
   }).join('');
-
-  renderMore();
 
   // Day log
   $('log-lbl').textContent = isToday ? 'Logged today' : `Logged · ${fmtShort(viewDate)}`;
@@ -682,270 +559,11 @@ function setGlyphMode(m) {
 REDUCED.addEventListener('change', () => { applyGlyphMode(); renderAll(); if ($('exd').open && exCur) paintExdGlyph(); });
 
 function entryHTML(l) {
-  return `<button type="button" class="entry" data-id="${l.id}">
+  return `<button type="button" class="entry" data-opens="edd" data-id="${l.id}">
     <span class="e-main"><div class="e-name">${esc(nameOf(l))}</div>${l.note ? `<div class="e-note">${esc(l.note)}</div>` : ''}</span>
     <span class="e-amt">${esc(amount(l))}</span>
   </button>`;
 }
-
-// ── More exercises: download per body part, then filter ─────────────────────
-// Only the drawn exercises ship with the page. The rest of a body part is fetched once on request,
-// kept in IndexedDB, and cleared again when unused (see Downloaded exercises in the dev menu).
-let fq = '';                     // search text, not remembered
-let surprise = null;             // ids of the "Surprise me" picks, or null
-let moreShown = PAGE;
-let morePart = null;
-const moreLoading = new Set();
-const moreErr = {};
-const touched = new Set();       // parts whose last-used time was already bumped this session
-
-function rebuildMorex() {
-  MOREX = new Map();
-  for (const list of more.values()) for (const e of list) MOREX.set(e.id, e);
-}
-
-function cleanMoreList(data, part) {
-  if (!data || !Array.isArray(data.exercises)) throw new Error('bad file');
-  const strs = a => Array.isArray(a) ? a.filter(x => typeof x === 'string') : [];
-  return data.exercises.filter(e => e && typeof e.id === 'string' && typeof e.name === 'string').map(e => ({
-    id: e.id, name: e.name, part,
-    level: LEVELS.includes(e.level) ? e.level : 'beginner',
-    equipment: typeof e.equipment === 'string' && e.equipment ? e.equipment : 'body only',
-    category: typeof e.category === 'string' && e.category ? e.category : 'strength',
-    mode: e.mode === 'hold' ? 'hold' : 'reps',
-    primary: strs(e.primary), secondary: strs(e.secondary), steps: strs(e.steps)
-  }));
-}
-
-function setPart(part, list, meta) {
-  more.set(part, list);
-  partMeta.set(part, meta);
-  rebuildMorex();
-}
-
-async function loadPart(part) {
-  if (more.has(part) || moreLoading.has(part)) return;
-  moreLoading.add(part);
-  delete moreErr[part];
-  renderMore();
-  try {
-    if (!navigator.onLine) throw new Error('offline');
-    const res = await fetch(WORKOUT_MORE[part].file, { cache: 'no-cache' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const text = await res.text();
-    const list = cleanMoreList(JSON.parse(text), part);
-    const now = Date.now();
-    const meta = { loadedAt: now, lastUsedAt: now, size: text.length };
-    await db.partCache.put({ part, data: list, ...meta });
-    setPart(part, list, meta);
-    touched.add(part);
-    ui.moreOpen = true; saveUi();
-  } catch (err) {
-    console.warn('Download failed', err);
-    moreErr[part] = !navigator.onLine || err.message === 'offline'
-      ? "You're offline. Connect once to download these. After that they stay on this device."
-      : "Couldn't download the list. Check your connection and try again.";
-  } finally {
-    moreLoading.delete(part);
-    renderAll();
-  }
-}
-
-async function touchPart(part) {
-  const m = partMeta.get(part);
-  if (!m) return;
-  m.lastUsedAt = Date.now();
-  try { await db.partCache.update(part, { lastUsedAt: m.lastUsedAt }); } catch (e) {}
-}
-
-async function removePart(part) {
-  await db.partCache.delete(part);
-  more.delete(part); partMeta.delete(part); touched.delete(part);
-  rebuildMorex();
-}
-
-// Non-drawn logs per part: a downloaded part with none (and no recent use) is safe to forget.
-function loggedFromMore() {
-  const m = new Map();
-  for (const l of logs) {
-    if (EX.has(l.exerciseId)) continue;
-    const p = partOfLog(l);
-    if (p) m.set(p, (m.get(p) || 0) + 1);
-  }
-  return m;
-}
-
-// Startup: drop parts unused for STALE_DAYS with nothing logged from them, load the rest into memory.
-async function loadCaches() {
-  const used = loggedFromMore();
-  const cutoff = Date.now() - STALE_DAYS * 86400000;
-  for (const row of await db.partCache.toArray()) {
-    if (!PARTS.has(row.part) || !Array.isArray(row.data)) { await db.partCache.delete(row.part); continue; }
-    if ((row.lastUsedAt || 0) < cutoff && !used.get(row.part)) { await db.partCache.delete(row.part); continue; }
-    setPart(row.part, row.data, { loadedAt: row.loadedAt || 0, lastUsedAt: row.lastUsedAt || 0, size: row.size || 0 });
-  }
-}
-
-// Filter pipeline. Gear you don't have is hidden unless fAll; equipment chips narrow what is left.
-function moreFilter(part) {
-  const base = more.get(part) || [];
-  const meta = WORKOUT_MORE[part];
-  const words = fq.toLowerCase().split(/\s+/).filter(Boolean);
-  const type = meta.cats[ui.fType] ? ui.fType : 'all';
-  const f1 = base.filter(e =>
-    (ui.fLevel === 'all' || e.level === ui.fLevel) &&
-    (type === 'all' || e.category === type) &&
-    words.every(w => (e.name + ' ' + e.primary.join(' ')).toLowerCase().includes(w)));
-  const f1g = ui.fAll ? f1 : f1.filter(e => gearUsable(e.equipment));
-  const chipTypes = Object.keys(meta.gear).filter(t => ui.fAll || gearUsable(t));
-  const sel = ui.fGear.filter(t => chipTypes.includes(t));
-  const f2 = sel.length ? f1g.filter(e => sel.includes(e.equipment)) : f1g;
-  const unusable = Object.keys(meta.gear).filter(t => !gearUsable(t)).length > 0;
-  return { base, f1, f2, hidden: ui.fAll ? 0 : f1.length - f1g.length, chipTypes, sel, type, unusable };
-}
-
-const filtersOn = () => ui.fLevel !== 'all' || ui.fType !== 'all' || ui.fGear.length || fq.trim();
-
-function chipHTML(attr, val, text, on, count) {
-  return `<button type="button" class="chip${on ? ' on' : ''}" data-${attr}="${esc(val)}" aria-pressed="${on}">${esc(text)}${count != null ? ` <span class="cnt">${count}</span>` : ''}</button>`;
-}
-
-function moreRow(e, dayLogs) {
-  const g = gearOf(e.equipment);
-  const meta = [cap1(e.level), g.state === 'stand' ? `${e.equipment} (stand-in${g.label ? ': ' + g.label : ''})` : e.equipment];
-  if (e.category !== 'strength') meta.push(typeName(e.category).toLowerCase());
-  if (e.mode === 'hold') meta.push('hold');
-  const mine = dayLogs.filter(l => l.exerciseId === e.id);
-  const act = mine.length ? `<span class="pk-act">${esc(mine.map(amount).join(', '))}</span>` : '<span class="pk-act" aria-hidden="true">›</span>';
-  return `<button type="button" class="pk${g.state === 'none' ? ' off' : ''}" data-more="${esc(e.id)}">
-    <span class="pk-main"><span class="pk-name">${esc(e.name)}</span><span class="pk-meta">${esc(meta.join(' · '))}</span></span>${act}
-  </button>`;
-}
-
-function renderMore() {
-  const part = ui.part;
-  const meta = WORKOUT_MORE[part];
-  const label = PARTS.get(part).label;
-  if (morePart !== part) { morePart = part; fq = ''; surprise = null; moreShown = PAGE; $('more-q').value = ''; }
-  const cached = more.has(part);
-  const open = cached && ui.moreOpen;
-  $('more-lbl').textContent = `More ${label.toLowerCase()}`;
-
-  // Header: size before download, a show/hide toggle after
-  $('more-tot').hidden = cached;
-  $('more-tot').textContent = `${meta.n} available`;
-  $('more-toggle').hidden = !cached;
-  $('more-toggle').textContent = open ? 'Hide' : 'Show';
-  $('more-toggle').setAttribute('aria-expanded', open);
-
-  // Download state
-  const err = moreErr[part];
-  if (cached) $('more-load').innerHTML = '';
-  else if (moreLoading.has(part)) $('more-load').innerHTML = '<div class="pick-note">Downloading…</div>';
-  else $('more-load').innerHTML = `${err ? `<div class="pick-note err">${esc(err)}</div>` : ''}
-    <button class="primary" id="more-load-btn" type="button">${err ? 'Try again' : `Load ${meta.n} more ${esc(label.toLowerCase())} exercises`}</button>
-    <div class="cap">${meta.kb} KB, downloaded once and kept on this device. Cleared after ${STALE_DAYS} days unused.</div>`;
-
-  $('more-panel').hidden = !open;
-  $('more-gear').innerHTML = `<button type="button" class="link" id="open-gear">My gear: ${esc(gearSummary())} · Change</button>`;
-  if (!open) return;
-  if (!touched.has(part)) { touched.add(part); touchPart(part); }
-
-  const f = moreFilter(part);
-  const dayLogs = byDate.get(viewDate) || [];
-  $('f-gear').innerHTML = f.chipTypes.map(t => chipHTML('fgear', t, gearName(t), f.sel.includes(t), meta.gear[t])).join('');
-  $('f-level').innerHTML = ['all', ...LEVELS].map(l => chipHTML('flevel', l, cap1(l), ui.fLevel === l)).join('');
-  $('f-type').innerHTML = ['all', ...Object.keys(meta.cats)].map(c => chipHTML('ftype', c, c === 'all' ? 'All' : typeName(c), f.type === c)).join('');
-  $('f-count').textContent = `${f.f2.length} of ${meta.n}`;
-  $('f-reset').hidden = !filtersOn();
-
-  const hid = $('f-hidden');
-  if (ui.fAll && f.unusable) hid.innerHTML = 'Showing gear you don\'t have too · <button type="button" class="link" data-fall="0">Hide</button>';
-  else if (f.hidden) hid.innerHTML = `${f.hidden} hidden, need gear you don't have · <button type="button" class="link" data-fall="1">Show</button>`;
-  else hid.textContent = '';
-
-  const res = $('more-res');
-  const paging = $('more-paging');
-  const sbtn = $('f-surprise');
-  sbtn.textContent = surprise ? 'Another 3' : 'Surprise me';
-  if (surprise) {
-    const rows = surprise.map(id => MOREX.get(id)).filter(Boolean);
-    res.innerHTML = rows.map(e => moreRow(e, dayLogs)).join('') + `<div class="pick-note"><button type="button" class="link" id="f-clear">Back to the full list</button></div>`;
-    paging.hidden = true;
-    return;
-  }
-  if (!f.f2.length) {
-    res.innerHTML = `<div class="pick-note">${ f.chipTypes.length ? 'No match. Try fewer filters.' : 'Nothing here for the gear you have.' }</div>`;
-    paging.hidden = true;
-    return;
-  }
-  res.innerHTML = f.f2.slice(0, moreShown).map(e => moreRow(e, dayLogs)).join('');
-  const left = f.f2.length - moreShown;
-  paging.hidden = left <= 0;
-  paging.textContent = `Show ${Math.min(PAGE, left)} more`;
-}
-
-function resetPaging() { surprise = null; moreShown = PAGE; }
-function setFilter(fn) { fn(); resetPaging(); saveUi(); renderMore(); }
-
-$('more-load').addEventListener('click', e => { if (e.target.closest('#more-load-btn')) loadPart(ui.part); });
-$('more-toggle').addEventListener('click', () => { ui.moreOpen = !ui.moreOpen; saveUi(); renderMore(); });
-$('more-q').addEventListener('input', () => { fq = $('more-q').value; resetPaging(); renderMore(); });
-$('more-panel').addEventListener('click', e => {
-  const t = e.target;
-  let b;
-  if ((b = t.closest('[data-fgear]'))) {
-    const v = b.dataset.fgear;
-    setFilter(() => { ui.fGear = ui.fGear.includes(v) ? ui.fGear.filter(x => x !== v) : [...ui.fGear, v]; });
-  } else if ((b = t.closest('[data-flevel]'))) setFilter(() => { ui.fLevel = b.dataset.flevel; });
-  else if ((b = t.closest('[data-ftype]'))) setFilter(() => { ui.fType = b.dataset.ftype; });
-  else if ((b = t.closest('[data-fall]'))) setFilter(() => { ui.fAll = b.dataset.fall === '1'; });
-  else if (t.closest('#f-reset')) { setFilter(() => { ui.fLevel = 'all'; ui.fType = 'all'; ui.fGear = []; }); fq = ''; $('more-q').value = ''; renderMore(); }
-  else if (t.closest('#f-clear')) { surprise = null; renderMore(); }
-  else if (t.closest('#f-surprise')) {
-    const pool = moreFilter(ui.part).f2.slice();
-    if (!pool.length) { toast('Nothing matches these filters'); return; }
-    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    surprise = pool.slice(0, 3).map(e => e.id);
-    renderMore();
-  } else if (t.closest('#more-paging')) { moreShown += PAGE; renderMore(); }
-  else if ((b = t.closest('[data-more]'))) openExercise(b.dataset.more);
-});
-$('more-gear').addEventListener('click', e => { if (e.target.closest('#open-gear')) openGear(); });
-
-// ── My gear dialog ──────────────────────────────────────────────────────────
-function openGear() { renderGear(); $('gd').showModal(); }
-function renderGear() {
-  $('gd-list').innerHTML = WORKOUT_GEAR_TYPES.map(([t, n]) => {
-    const g = gearOf(t);
-    const b = (s, txt) => `<button type="button" data-gs="${s}" class="${g.state === s ? 'on' : ''}" aria-pressed="${g.state === s}">${txt}</button>`;
-    return `<div class="gear-row" data-type="${esc(t)}">
-      <div class="gear-top"><span class="gear-name">${esc(gearName(t))}</span><span class="tot">${n} exercises</span></div>
-      <div class="seg" role="group" aria-label="${esc(gearName(t))}">${b('have', 'Have')}${b('stand', 'Stand-in')}${b('none', 'Don\'t have')}</div>
-      <input class="gear-label" type="text" maxlength="60" placeholder="What stands in? e.g. 1 L water bottle" value="${esc(g.label)}" aria-label="Stand-in for ${esc(gearName(t))}"${g.state === 'stand' ? '' : ' hidden'}>
-    </div>`;
-  }).join('');
-}
-async function setGear(type, state, label) {
-  gear.set(type, { state, label });
-  await db.settings.put({ key: 'gear:' + type, state, label, updatedAt: Date.now() });
-}
-$('gd-list').addEventListener('click', async e => {
-  const b = e.target.closest('[data-gs]');
-  if (!b) return;
-  const row = b.closest('.gear-row');
-  const t = row.dataset.type;
-  await setGear(t, b.dataset.gs, gearOf(t).label);
-  renderGear();
-});
-$('gd-list').addEventListener('input', e => {
-  const inp = e.target.closest('.gear-label');
-  if (!inp) return;
-  const t = inp.closest('.gear-row').dataset.type;
-  setGear(t, 'stand', inp.value.trim());
-});
-$('gd-close').addEventListener('click', () => $('gd').close());
-$('gd').addEventListener('close', () => { resetPaging(); renderAll(); });
 
 // ── Week view ───────────────────────────────────────────────────────────────
 function renderWeek() {
@@ -963,10 +581,10 @@ function renderWeek() {
     const list = byDate.get(d) || [];
     const dd = pdate(d);
     const day = `<div class="wday"><b>${dd.toLocaleDateString(undefined, { weekday: 'short' })}</b><span>${dd.getDate()}</span></div>`;
-    if (!list.length) return `<button type="button" class="wrow${d === today ? ' today' : ''}" data-day="${d}">${day}<div class="wmain wnone">Rest</div></button>`;
+    if (!list.length) return `<button type="button" class="wrow${d === today ? ' today' : ''}" data-opens="dayd" data-day="${d}">${day}<div class="wmain wnone">Rest</div></button>`;
     const s = stats(list);
     const chips = [...s.parts].map(p => `<span class="tag hot">${esc(PARTS.get(p).label)}</span>`).join('');
-    return `<button type="button" class="wrow${d === today ? ' today' : ''}" data-day="${d}">${day}<div class="wmain"><div class="wsum">${esc(sumText(s))}</div><div class="wparts">${chips}</div></div></button>`;
+    return `<button type="button" class="wrow${d === today ? ' today' : ''}" data-opens="dayd" data-day="${d}">${day}<div class="wmain"><div class="wsum">${esc(sumText(s))}</div><div class="wparts">${chips}</div></div></button>`;
   }).join('');
 }
 const statHTML = (v, l) => `<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`;
@@ -987,7 +605,7 @@ function renderMonth() {
   html += dates.map((d, i) => {
     const sets = stats(byDate.get(d) || []).sets;
     const lvl = sets === 0 ? '' : sets <= 6 ? ' l1' : sets <= 15 ? ' l2' : ' l3';
-    return `<button type="button" class="mcell${lvl}${d === today ? ' today' : ''}" data-day="${d}" aria-label="${esc(fmtShort(d))}${sets ? `, ${sets} sets` : ''}"><span class="n">${i + 1}</span><span class="s">${sets || ''}</span></button>`;
+    return `<button type="button" class="mcell${lvl}${d === today ? ' today' : ''}" data-opens="dayd" data-day="${d}" aria-label="${esc(fmtShort(d))}${sets ? `, ${sets} sets` : ''}"><span class="n">${i + 1}</span><span class="s">${sets || ''}</span></button>`;
   }).join('');
   $('m-grid').innerHTML = html;
 }
@@ -1056,21 +674,15 @@ function lastLogOf(id) {
 
 function openExercise(id) {
   const last = lastLogOf(id);
-  let e = exOf(id);
-  if (!e && last && partOfLog(last)) {
-    // Quick log of something whose list was freed: enough to log it again, without the how-to.
-    e = { id, name: nameOf(last), part: partOfLog(last), mode: last.seconds ? 'hold' : 'reps', level: '', equipment: '', category: '', primary: [], secondary: [], steps: [] };
-  }
+  const e = EX.get(id);
   if (!e) return;
   exCur = e;
-  if (!EX.has(id) && partMeta.has(e.part)) touchPart(e.part);
   const hold = e.mode === 'hold';
   $('exd-name').textContent = e.name;
   const tags = [`<span class="tag hot">${esc(PARTS.get(e.part).label)}</span>`];
   if (e.level) tags.push(`<span class="tag">${esc(e.level)}</span>`);
-  if (e.equipment) tags.push(`<span class="tag">${esc(gearTag(e.equipment))}</span>`);
+  if (e.equipment) tags.push(`<span class="tag">${esc(e.equipment)}</span>`);
   if (e.category && e.category !== 'strength') tags.push(`<span class="tag">${esc(typeName(e.category).toLowerCase())}</span>`);
-  if (!EX.has(id) && hold) tags.push('<span class="tag hot">hold</span>');
   if (e.secondary.length) tags.push(`<span class="tag">also ${esc(e.secondary.join(', '))}</span>`);
   $('exd-tags').innerHTML = tags.join('');
   paintExdGlyph();
@@ -1112,9 +724,7 @@ $('exd-form').addEventListener('submit', async ev => {
   if (hold ? seconds === null : reps === null) { toast(hold ? 'Seconds: 1 to 3600' : 'Reps: 1 to 999'); return; }
   const now = Date.now();
   const row = { id: uuid(), date, exerciseId: exCur.id, sets, reps, seconds, note: $('f-note').value.trim(), createdAt: now, updatedAt: now };
-  if (!EX.has(exCur.id)) { row.name = exCur.name; row.part = exCur.part; }   // snapshot: history outlives the download
   await db.logs.add(row);
-  if (!EX.has(exCur.id) && partMeta.has(exCur.part)) touchPart(exCur.part);
   ui.sets = sets;
   if (reps !== null) ui.reps = reps;
   if (seconds !== null) ui.seconds = seconds;
@@ -1129,7 +739,7 @@ function openEdit(id) {
   const l = logs.find(x => x.id === id);
   if (!l) return;
   editing = l;
-  const hold = exOf(l.exerciseId) ? exOf(l.exerciseId).mode === 'hold' : l.reps == null;
+  const hold = EX.has(l.exerciseId) ? EX.get(l.exerciseId).mode === 'hold' : l.reps == null;
   $('edd-name').textContent = nameOf(l);
   $('e-date').value = l.date;
   $('e-sets').value = l.sets;
@@ -1192,41 +802,14 @@ $('burger').addEventListener('click', () => { renderDrawer(); $('drawer').showMo
 $('drawer-close').addEventListener('click', () => $('drawer').close());
 
 function renderDrawer() {
-  const total = Object.values(WORKOUT_MORE).reduce((s, m) => s + m.n, 0);
-  $('cat-info').textContent = `Catalogue: ${WORKOUT_EXERCISES.length} drawn exercises, ${total} more available on demand. ${logs.length} logs.`;
-
-  // Downloaded exercise lists: what is stored, and what can go
-  const used = loggedFromMore();
-  const rows = [...partMeta.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-  const free = rows.filter(([p]) => !used.get(p));
-  $('dl-list').innerHTML = rows.length ? rows.map(([p, m]) => {
-    const n = used.get(p) || 0;
-    const act = n ? `<span class="tag hot">${n} logged</span>` : `<button type="button" class="chip" data-free="${p}">Remove</button>`;
-    return `<div class="dl"><div class="dl-main"><b>${esc(PARTS.get(p).label)}</b><span>${Math.max(1, Math.round(m.size / 1024))} KB · used ${esc(ago(m.lastUsedAt))}</span></div>${act}</div>`;
-  }).join('') : '<div class="pick-note">Nothing downloaded</div>';
-  const fb = $('dl-free');
-  fb.hidden = !free.length;
-  fb.textContent = `Free up space (${free.length} unused · ${Math.max(1, Math.round(free.reduce((s, [, m]) => s + m.size, 0) / 1024))} KB)`;
+  $('cat-info').textContent = `Catalogue: ${WORKOUT_EXERCISES.length} drawn exercises. ${logs.length} logs.`;
 }
 
-$('dl-sec').addEventListener('click', async e => {
-  const one = e.target.closest('[data-free]');
-  if (one) { await removePart(one.dataset.free); renderAll(); toast('Removed'); return; }
-  if (!e.target.closest('#dl-free')) return;
-  const used = loggedFromMore();
-  const gone = [...partMeta.keys()].filter(p => !used.get(p));
-  for (const p of gone) await removePart(p);
-  renderAll();
-  toast(`Removed ${gone.length} ${gone.length === 1 ? 'list' : 'lists'}`);
-});
-
 // ── Data: export / import / reset ───────────────────────────────────────────
-const gearRows = () => db.settings.where('key').startsWith('gear:').toArray();
-
 $('m-export').addEventListener('click', async () => {
-  const [l, g] = await Promise.all([db.logs.orderBy('date').toArray(), gearRows()]);
-  if (!l.length && !g.length) { toast('Nothing to export'); return; }
-  const payload = { type: BACKUP_TYPE, version: 2, exportedAt: new Date().toISOString(), logs: l, gear: g };
+  const l = await db.logs.orderBy('date').toArray();
+  if (!l.length) { toast('Nothing to export'); return; }
+  const payload = { type: BACKUP_TYPE, version: 2, exportedAt: new Date().toISOString(), logs: l };
   const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
@@ -1234,7 +817,7 @@ $('m-export').addEventListener('click', async () => {
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 100);
-  toast(`Exported ${l.length} logs, ${g.length} gear settings`);
+  toast(`Exported ${l.length} logs`);
 });
 
 function pickFile(mode) {
@@ -1247,10 +830,10 @@ $('m-import').addEventListener('click', () => pickFile('merge'));
 $('m-replace').addEventListener('click', () => pickFile('replace'));
 
 $('m-reset').addEventListener('click', async () => {
-  const [nl, ng] = await Promise.all([db.logs.count(), gearRows().then(r => r.length)]);
-  if (!nl && !ng) { toast('Already empty'); return; }
-  if (!confirm(`Delete ${nl} logs and ${ng} gear settings? Downloaded exercise lists stay. Export first if you want a copy.`)) return;
-  await Promise.all([db.logs.clear(), db.settings.where('key').startsWith('gear:').delete()]);
+  const nl = await db.logs.count();
+  if (!nl) { toast('Already empty'); return; }
+  if (!confirm(`Delete ${nl} logs? Export first if you want a copy.`)) return;
+  await db.logs.clear();
   await reload();
   toast('Everything deleted');
 });
@@ -1269,12 +852,6 @@ function cleanLog(raw) {
   if (typeof raw.part === 'string' && PARTS.has(raw.part)) row.part = raw.part;
   return row;
 }
-function cleanGear(raw) {
-  if (!raw || typeof raw.key !== 'string' || !/^gear:.{1,40}$/.test(raw.key)) return null;
-  if (!GEAR_STATES.includes(raw.state)) return null;
-  return { key: raw.key, state: raw.state, label: typeof raw.label === 'string' ? raw.label.trim().slice(0, 60) : '', updatedAt: Number(raw.updatedAt) || Date.now() };
-}
-
 // Merge by key: newer updatedAt wins, so re-importing the same file changes nothing.
 async function mergeTable(table, rows, keyField = 'id') {
   const existing = await table.bulkGet(rows.map(r => r[keyField]));
@@ -1295,28 +872,23 @@ $('file').addEventListener('change', async () => {
   try {
     const data = JSON.parse(await file.text());
     if (data?.type !== BACKUP_TYPE || !Array.isArray(data.logs)) { toast('Not an Exercises backup file'); return; }
-    // Older backups also carry a "wishlist". That feature is gone, so it is ignored.
-    const rawG = Array.isArray(data.gear) ? data.gear : [];
-    const lm = new Map(), gm = new Map();
+    // Older backups also carry a "wishlist" and "gear". Those features are gone, so they are ignored.
+    const lm = new Map();
     for (const r of data.logs) { const c = cleanLog(r); if (c) lm.set(c.id, c); }
-    for (const r of rawG) { const c = cleanGear(r); if (c) gm.set(c.key, c); }
-    const skipped = data.logs.length + rawG.length - lm.size - gm.size;
-    const lr = [...lm.values()], gr = [...gm.values()];
+    const skipped = data.logs.length - lm.size;
+    const lr = [...lm.values()];
 
     if (importMode === 'replace') {
-      if (!confirm(`Delete everything and load ${lr.length} logs and ${gr.length} gear settings from this file?`)) return;
-      await db.transaction('rw', db.logs, db.settings, async () => {
-        await db.logs.clear(); await db.settings.where('key').startsWith('gear:').delete();
-        await db.logs.bulkPut(lr); await db.settings.bulkPut(gr);
-      });
+      if (!confirm(`Delete everything and load ${lr.length} logs from this file?`)) return;
+      await db.transaction('rw', db.logs, async () => { await db.logs.clear(); await db.logs.bulkPut(lr); });
       await reload();
-      toast(`Loaded ${lr.length} logs, ${gr.length} gear${skipped ? `, ${skipped} invalid skipped` : ''}`);
+      toast(`Loaded ${lr.length} logs${skipped ? `, ${skipped} invalid skipped` : ''}`);
       return;
     }
-    let a, b;
-    await db.transaction('rw', db.logs, db.settings, async () => { a = await mergeTable(db.logs, lr); b = await mergeTable(db.settings, gr, 'key'); });
+    let a;
+    await db.transaction('rw', db.logs, async () => { a = await mergeTable(db.logs, lr); });
     await reload();
-    toast(`${a.added + b.added} new, ${a.updated + b.updated} updated, ${a.same + b.same} unchanged${skipped ? `, ${skipped} invalid` : ''}`);
+    toast(`${a.added} new, ${a.updated} updated, ${a.same} unchanged${skipped ? `, ${skipped} invalid` : ''}`);
   } catch (err) {
     console.error(err);
     toast('Import failed');
@@ -1335,8 +907,6 @@ document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e =
 // ── Init ────────────────────────────────────────────────────────────────────
 applyGlyphMode();
 (async () => {
-  logs = await db.logs.toArray();   // loadCaches needs to know which parts have logged exercises
-  await loadCaches();
   await reload();
 })().catch(err => { console.error(err); toast(err?.message || 'Startup failed'); });
 </script>

@@ -3,7 +3,7 @@
 // https://github.com/yuhonas/free-exercise-db. Steps are shortened; ids are the dataset ids.
 // Glyphs are hand-drawn SVG (start -> end, orange = working area).
 // The rest of the dataset is not shipped here: scripts/build-exercise-data.js writes it to data/
-// and the page downloads one body part at a time on request.
+// and exercises-table.html embeds it (built from data/ by scripts/exercises-table.config.json).
 const WORKOUT_PARTS = [
   {
     "id": "core",

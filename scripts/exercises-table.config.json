@@ -1,0 +1,216 @@
+{
+  "title": "All exercises",
+  "noun": "exercises",
+  "storageKey": "imago:exercises-table-v1",
+  "sources": [
+    {
+      "path": "exercises-drawn.json",
+      "rows": "exercises",
+      "set": {
+        "src": "drawn"
+      }
+    },
+    {
+      "path": "../data/exercises-*.json",
+      "rows": "exercises",
+      "inherit": [
+        "part"
+      ],
+      "set": {
+        "src": "downloaded"
+      }
+    }
+  ],
+  "id": "id",
+  "titleField": "name",
+  "search": [
+    "name",
+    "primary",
+    "secondary"
+  ],
+  "searchPlaceholder": "Search name or muscle",
+  "sort": [
+    {
+      "key": "name",
+      "dir": "asc"
+    }
+  ],
+  "copy": "{name} ({part}, {equipment})",
+  "sizeFields": [
+    "id",
+    "name",
+    "level",
+    "equipment",
+    "category",
+    "mechanic",
+    "force",
+    "mode",
+    "primary",
+    "secondary",
+    "steps"
+  ],
+  "theme": {
+    "--bg": "#f3efe6",
+    "--card": "#fffdf8",
+    "--ink": "#24211c",
+    "--mute": "#7b7568",
+    "--faint": "#a9a294",
+    "--line": "#e2dccd",
+    "--row": "#faf7ef",
+    "--head": "#efe9db",
+    "--accent": "#d9622b",
+    "--accent-t": "#fbe5d8",
+    "--good": "#2c6a35",
+    "--good-t": "#dcefdc",
+    "--warn": "#85580a",
+    "--warn-t": "#faebc8",
+    "--bad": "#9a2b1f",
+    "--bad-t": "#f7dbd6",
+    "--info": "#34507d",
+    "--info-t": "#e3e9f3",
+    "--pill": "#4a453b",
+    "--pill-t": "#ece7da"
+  },
+  "detail": {
+    "meta": [
+      "part",
+      "level",
+      "equipment",
+      "category",
+      "mechanic",
+      "force"
+    ],
+    "blocks": [
+      {
+        "key": "primary",
+        "label": "Primary",
+        "as": "inline"
+      },
+      {
+        "key": "secondary",
+        "label": "Secondary",
+        "as": "inline"
+      },
+      {
+        "key": "steps",
+        "label": "Steps",
+        "as": "ol"
+      }
+    ]
+  },
+  "fields": [
+    {
+      "key": "name",
+      "label": "Name",
+      "kind": "title"
+    },
+    {
+      "key": "part",
+      "label": "Body part",
+      "kind": "pill",
+      "facet": true,
+      "cap": true,
+      "order": [
+        "core",
+        "sides",
+        "chest",
+        "back",
+        "shoulders",
+        "arms",
+        "glutes",
+        "legs"
+      ]
+    },
+    {
+      "key": "src",
+      "label": "Source",
+      "kind": "pill",
+      "facet": "more",
+      "cap": true,
+      "order": [
+        "drawn",
+        "downloaded"
+      ],
+      "tones": {
+        "drawn": "info"
+      },
+      "hidden": true
+    },
+    {
+      "key": "level",
+      "kind": "pill",
+      "facet": true,
+      "cap": true,
+      "default": "beginner",
+      "order": [
+        "beginner",
+        "intermediate",
+        "expert"
+      ],
+      "tones": {
+        "beginner": "good",
+        "intermediate": "warn",
+        "expert": "bad"
+      }
+    },
+    {
+      "key": "equipment",
+      "facet": true,
+      "default": "body only"
+    },
+    {
+      "key": "category",
+      "label": "Type",
+      "facet": true,
+      "default": "strength"
+    },
+    {
+      "key": "mechanic",
+      "facet": "more",
+      "muted": true,
+      "hidden": true
+    },
+    {
+      "key": "force",
+      "facet": "more",
+      "muted": true,
+      "hidden": true
+    },
+    {
+      "key": "mode",
+      "kind": "pill",
+      "facet": "more",
+      "cap": true,
+      "default": "reps",
+      "tones": {
+        "hold": "info"
+      }
+    },
+    {
+      "key": "primary",
+      "kind": "list"
+    },
+    {
+      "key": "secondary",
+      "kind": "list",
+      "muted": true,
+      "hidden": true
+    },
+    {
+      "key": "steps",
+      "kind": "count",
+      "hidden": true
+    },
+    {
+      "key": "_size",
+      "label": "Bytes",
+      "hidden": true
+    }
+  ],
+  "badge": {
+    "key": "src",
+    "only": [
+      "drawn"
+    ]
+  }
+}
