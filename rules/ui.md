@@ -74,6 +74,30 @@ Defaults that worked. Change them when the idea calls for it.
 - Add mode hides Delete.
 - Autofocus the first field.
 
+## Testability hooks
+
+One generic checker (`verify-page`) drives any page that carries these hooks. A lint flags pages that don't. Modals only for now; one row per component as more land.
+
+| Component | Element | Hook |
+|---|---|---|
+| Modal | Root (`<dialog>` or overlay div) | `data-testid="modal"` and a unique `id` |
+| Modal | Anything that opens it | `data-opens="<modal id>"` |
+| Modal | Close button inside it | `data-testid="modal-close"` |
+
+Rules:
+- Put `data-opens` on the clickable element itself (the `<button>`), not a wrapper.
+- Rows rendered from data: add `data-opens` in the render template.
+- Modal opened only by code (no click trigger): `<!-- allow: no-testability-hooks -->` skips the lint for the file.
+
+Example:
+
+```html
+<button type="button" data-opens="gd">My gear</button>
+<dialog id="gd" data-testid="modal">
+  <button type="button" data-testid="modal-close" aria-label="Close">✕</button>
+</dialog>
+```
+
 ## Entry speed
 
 - Pre-fill from the last add (name, type, account).
