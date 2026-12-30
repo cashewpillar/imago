@@ -1253,6 +1253,14 @@ setHeaderHeight();
 addEventListener('resize', setHeaderHeight);
 
 seedFirstRun().then(backfillLens).then(reload).catch(err => { console.error(err); toast(err?.message || 'Startup failed'); });
+
+// Tap outside a dialog to close. Dialogs have padding, so a click on it also targets
+// the <dialog>; the rect test tells padding (inside the box) from the backdrop (outside).
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => {
+  if (e.target !== d) return;
+  const r = d.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+}));
 </script>
   <script src="pwa-register.js"></script>
 </body>
