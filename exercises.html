@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Workouts</title>
+<title>Exercises</title>
 <script src="scripts/dexie.min.js"></script>
 <script src="exercises-data.js"></script>
 <script src="exercises-more-index.js"></script>
@@ -229,7 +229,7 @@ details li{margin-bottom:4px}
 <body>
 <header>
   <div class="bar">
-    <h1>Workouts</h1>
+    <h1>Exercises</h1>
     <button class="icon-btn" id="burger" type="button" aria-label="Dev menu">☰</button>
   </div>
   <nav class="tabs" aria-label="View">
@@ -417,6 +417,7 @@ details li{margin-bottom:4px}
 <div class="toast" id="toast" role="status"></div>
 
 <script>
+// Storage names below still say "workouts" on purpose: renaming them would orphan existing logs and backups.
 const db = new Dexie('WorkoutsDB');
 db.version(1).stores({ logs: 'id, date, exerciseId, updatedAt', wishlist: 'id, kind, exerciseId, updatedAt' });
 // v2: wishlist is gone; downloaded exercise lists and gear settings are new.
@@ -441,11 +442,13 @@ let MOREX = new Map();      // id -> downloaded exercise, across parts
 // ── Remembered UI state ─────────────────────────────────────────────────────
 // View, body part, glyph mode, last sets/reps/seconds and the More filters survive refresh.
 // The date always starts on today (start of the day).
-const ui = Object.assign({ view: 'today', part: 'core', sets: 3, reps: 12, seconds: 30, glyphMode: 'side',
+const ui = Object.assign({ view: 'today', part: 'core', sets: 3, reps: 12, seconds: 30, glyphMode: 'anim',
   moreOpen: false, fLevel: 'all', fType: 'all', fGear: [], fAll: false }, loadUi());
 if (!['today', 'week', 'month'].includes(ui.view)) ui.view = 'today';
 if (!PARTS.has(ui.part)) ui.part = 'core';
-if (ui.glyphMode !== 'anim') ui.glyphMode = 'side';
+// Animate became the default. Saved prefs only held the old default 'side', so reset them once.
+if (ui.gmVer !== 2) { ui.glyphMode = 'anim'; ui.gmVer = 2; }
+if (ui.glyphMode !== 'side') ui.glyphMode = 'anim';
 ui.moreOpen = ui.moreOpen === true;
 ui.fAll = ui.fAll === true;
 if (ui.fLevel !== 'all' && !LEVELS.includes(ui.fLevel)) ui.fLevel = 'all';
@@ -1227,7 +1230,7 @@ $('m-export').addEventListener('click', async () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = `workouts-backup-${todayStr()}.json`;
+  a.download = `exercises-backup-${todayStr()}.json`;
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 100);
@@ -1291,7 +1294,7 @@ $('file').addEventListener('change', async () => {
   if (!file) return;
   try {
     const data = JSON.parse(await file.text());
-    if (data?.type !== BACKUP_TYPE || !Array.isArray(data.logs)) { toast('Not a Workouts backup file'); return; }
+    if (data?.type !== BACKUP_TYPE || !Array.isArray(data.logs)) { toast('Not an Exercises backup file'); return; }
     // Older backups also carry a "wishlist". That feature is gone, so it is ignored.
     const rawG = Array.isArray(data.gear) ? data.gear : [];
     const lm = new Map(), gm = new Map();
@@ -1319,6 +1322,15 @@ $('file').addEventListener('change', async () => {
     toast('Import failed');
   }
 });
+
+// ── Tap outside a dialog to close ───────────────────────────────────────────
+// Dialogs have padding, so a click on it also targets the <dialog>; the rect test
+// tells padding (inside the box) from the backdrop (outside it).
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => {
+  if (e.target !== d) return;
+  const r = d.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+}));
 
 // ── Init ────────────────────────────────────────────────────────────────────
 applyGlyphMode();

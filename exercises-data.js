@@ -1,4 +1,4 @@
-// The top 5 exercises per body part, every one drawn, for the workouts tracker.
+// The top 5 exercises per body part, every one drawn, for the exercises tracker.
 // Text (names, muscles, level, equipment, category) from free-exercise-db (Unlicense / public domain):
 // https://github.com/yuhonas/free-exercise-db. Steps are shortened; ids are the dataset ids.
 // Glyphs are hand-drawn SVG (start -> end, orange = working area).

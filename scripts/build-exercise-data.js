@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds the on-demand exercise data for workouts.html from free-exercise-db (Unlicense).
+// Builds the on-demand exercise data for exercises.html from free-exercise-db (Unlicense).
 //
 //   node scripts/build-exercise-data.js              download the dataset, then build
 //   node scripts/build-exercise-data.js path.json    build from a local copy of exercises.json
