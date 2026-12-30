@@ -1,4 +1,7 @@
 const CACHE_NAME = 'imago-shell-v16';
+// Vendored pose model (vendor/, about 15 MB). Own cache so a CACHE_NAME bump does not force a re-download.
+// Bump this name only when the vendored files change.
+const VENDOR_CACHE = 'imago-vendor-v1';
 // Only the launcher shell is precached. Every other page is cached the
 // first time it's opened online (see the fetch handler's runtime cache),
 // so an install stays small no matter how many prototypes pile up here.
@@ -35,7 +38,7 @@ self.addEventListener('activate', event => {
     caches.keys().then(keys =>
       Promise.all(
         keys
-          .filter(key => key !== CACHE_NAME)
+          .filter(key => key !== CACHE_NAME && key !== VENDOR_CACHE)
           .map(key => caches.delete(key))
       )
     )
@@ -59,6 +62,19 @@ self.addEventListener('fetch', event => {
   }
 
   if (!sameOrigin) {
+    return;
+  }
+
+  // Vendored files are pinned and large: cache first, no background refresh (the page's other files refresh as usual).
+  if (url.pathname.includes('/vendor/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(VENDOR_CACHE);
+      const hit = await cache.match(request);
+      if (hit) return hit;
+      const response = await fetch(request);
+      if (response && response.status === 200 && response.type === 'basic') cache.put(request, response.clone());
+      return response;
+    })());
     return;
   }
 

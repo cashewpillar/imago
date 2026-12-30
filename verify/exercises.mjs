@@ -16,4 +16,8 @@ export default async (page) => {
 export const states = {
   week: async (page) => { await page.click('.tab[data-view="week"]'); },
   month: async (page) => { await page.click('.tab[data-view="month"]'); },
+  // Exercise dialog left open so its "Count with camera" trigger (data-opens="camd") is reachable.
+  // Headless has no camera, so the session dialog shows its error state; open/close hooks are what is checked.
+  exd: async (page) => { await page.evaluate(() => openExercise([...EX.values()].find(e => e.mode !== 'hold').id)); },
+  'exd-hold': async (page) => { await page.evaluate(() => openExercise([...EX.values()].find(e => e.mode === 'hold').id)); },
 };

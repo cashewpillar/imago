@@ -165,6 +165,31 @@ details li{margin-bottom:4px}
 .dsec{margin-top:18px}
 [hidden]{display:none!important}
 
+/* Camera counter session */
+.camlink{display:block;width:100%;text-align:left;margin-top:12px;padding:10px 12px;border-radius:var(--r);border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.camlink small{display:block;font-weight:400;color:var(--text-muted);font-size:12px}
+.camlink:active{opacity:.85}
+.camview{position:relative;margin:4px auto 0;width:min(100%,calc(34dvh*var(--ar,1.333)));aspect-ratio:var(--ar,1.333);background:#1a1917;border-radius:var(--r);overflow:hidden}
+.camview video,.camview canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.camview video{object-fit:contain}
+.camview.mirror video,.camview.mirror canvas{transform:scaleX(-1)}
+#camd[data-phase="go"] .camview{width:104px;margin:4px 0 0 auto}
+#camd[data-phase="rest"] .camview,#camd[data-phase="done"] .camview{display:none}
+.cam-msg{min-height:20px;margin-top:8px;font-size:13px;color:var(--text-muted);text-align:center}
+.cam-msg.err{color:var(--danger)}
+.cam-phase{text-align:center;font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin-top:10px}
+.cam-big{text-align:center;font-size:clamp(110px,40vw,190px);font-weight:700;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--text)}
+#camd[data-phase="go"] .cam-big{color:var(--accent)}
+#camd[data-phase="rest"] .cam-big,#camd[data-phase="ready"] .cam-big{color:var(--text-muted)}
+.cam-target{text-align:center;font-size:22px;font-weight:600;color:var(--text-muted);min-height:30px}
+.cam-opts{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:13px;color:var(--text-muted)}
+.cam-opts .stepper{display:flex;align-items:center;gap:6px}
+.cam-opts .stepper b{min-width:44px;text-align:center;color:var(--text);font-size:15px}
+.cam-opts .icon-btn{width:36px;height:36px;font-size:18px}
+.cam-opts .link{padding:8px 0}
+.stopbtn{background:var(--surface);color:var(--danger);border:1px solid var(--danger)}
+@media (max-height:700px){.camview{width:min(100%,calc(26dvh*var(--ar,1.333)))}.cam-big{font-size:clamp(90px,26dvh,150px)}.cam-phase{margin-top:6px}}
+
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--text);color:#fff;padding:10px 16px;border-radius:var(--r);font-size:13px;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;max-width:90vw;text-align:center;z-index:2000}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
@@ -261,6 +286,7 @@ details li{margin-bottom:4px}
   <div id="exd-glyph"></div>
   <div class="cap" id="exd-cap"></div>
   <div style="text-align:center" id="exd-gmode"></div>
+  <button type="button" class="camlink" id="exd-cam" data-opens="camd"><span id="exd-cam-t">Count with camera</span><small id="exd-cam-s">Prop your phone up, do the set in silence, hear one tone at the end</small></button>
   <form id="exd-form" autocomplete="off">
     <div class="row">
       <div><label for="f-date">Date</label><input id="f-date" type="date" required></div>
@@ -274,6 +300,30 @@ details li{margin-bottom:4px}
     <button class="primary" type="submit">Log it</button>
   </form>
   <details id="exd-how"><summary>How to</summary><ol id="exd-steps"></ol></details>
+</dialog>
+
+<!-- Camera counter / hold timer session. Sits on top of the exercise dialog; closing it in any way acts as Stop. -->
+<dialog id="camd" data-testid="modal" aria-labelledby="camd-name">
+  <div class="dhead">
+    <div><h2 id="camd-name"></h2><div class="tot" id="camd-set"></div></div>
+    <button class="icon-btn" id="camd-close" data-testid="modal-close" type="button" aria-label="Close">✕</button>
+  </div>
+  <div class="camview" id="camview" hidden>
+    <video id="cam-video" playsinline muted autoplay></video>
+    <canvas id="cam-canvas"></canvas>
+  </div>
+  <div class="cam-msg" id="cam-msg" role="status"></div>
+  <div class="cam-phase" id="cam-phase"></div>
+  <div class="cam-big" id="cam-big">0</div>
+  <div class="cam-target" id="cam-target"></div>
+  <div class="cam-opts" id="cam-opts">
+    <div class="stepper"><span>Rest</span>
+      <button class="icon-btn" id="rest-dec" type="button" aria-label="Less rest">−</button><b id="rest-val">60s</b><button class="icon-btn" id="rest-inc" type="button" aria-label="More rest">+</button>
+    </div>
+    <button class="link" id="cam-flip" type="button">Flip camera</button>
+  </div>
+  <button class="primary" id="cam-go" type="button">Start</button>
+  <p class="cap" id="cam-priv" style="margin-top:10px">Runs on this device. Video is never saved or sent anywhere.</p>
 </dialog>
 
 <!-- A day from week/month -->
@@ -331,6 +381,233 @@ details li{margin-bottom:4px}
 <input type="file" id="file" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status"></div>
 
+<script id="rep-counter">
+// ── Rep counter ─────────────────────────────────────────────────────────────
+// Pure logic: no DOM, no camera. Fed frames {t (seconds), landmarks[33] of {x,y,visibility}, aspect}.
+// Tested in node by verify/rep-counter.test.mjs, which extracts this block by its id: keep it self-contained.
+//
+// Generic by design: any exercise is a repeated motion, so it counts full cycles of the dominant motion.
+// No exercise-specific rules, no form checking.
+//
+// How it works
+//  1. Body joints only (shoulders to ankles). Joints with low visibility are held at their last value.
+//  2. Positions are divided by body size (torso length, falling back to shoulder width), so distance to the camera
+//     does not matter, and smoothed (EMA).
+//  3. CALIBRATING: from the set start, every CAL_STEP_S, PCA over everything buffered finds the dominant direction
+//     of motion. Projecting onto it gives a 1D signal (units: torso lengths moved by the most-moving joint).
+//     The signal needs MIN_AMP swing and one full cycle. The cycles found are then credited at once,
+//     so the first rep still counts.
+//  4. TRACKING: the direction, offset and levels are frozen (so a mid-set pause cannot re-aim the axis at noise).
+//     A rep counts when the signal leaves the start zone, reaches the far zone and comes back to the start zone
+//     (zones = outer ZONE_FRAC of the observed range, so a half swing or a wobble at the edge never counts).
+//     The levels follow slow changes in range: they widen fast, shrink slowly.
+//  5. A drift check (every HEALTH_S, PCA on the last WINDOW_S) recalibrates if the motion axis moved or the signal
+//     is stuck far outside its range for LOST_S. The sign of the new axis is matched to the old one.
+//
+// Known limits: reps shorter than about 65% of the range are not counted. Alternating-side moves can read as
+// one rep per pair when the camera sees only the mirrored motion. Direction of motion is assumed fixed within a set.
+const REP_CFG = {
+  VIS_MIN: 0.5,       // landmark visibility below this is ignored (held)
+  SMOOTH_TAU: 0.08,   // s, EMA time constant on joint positions
+  SCALE_TAU: 1,       // s, EMA time constant on body size
+  SCALE_MIN: 0.04,    // body size under this (fraction of frame) is too small to track
+  WINDOW_S: 6,        // rolling window kept while tracking (drift checks)
+  CAL_MAX_S: 20,      // longest calibration buffer
+  CAL_MIN_S: 1,       // do not try to calibrate on less than this
+  CAL_STEP_S: 0.25,   // calibration retry interval
+  CAL_CYCLES: 1,      // full cycles needed to calibrate (1 = fastest first rep, 2 = safer against one-off movements)
+  MIN_AMP: 0.15,      // torso lengths: smaller swings are breathing/fidgeting and never count
+  ZONE_FRAC: 0.35,    // outer share of the range that counts as "reached" an end. Higher = more lenient
+  MIN_REP_S: 0.6,     // fastest possible rep
+  GROW: 0.5,          // how fast the range widens when a rep goes further
+  SHRINK: 0.1,        // how fast it narrows when reps get shorter
+  LOST_S: 4,          // recalibrate after this long off-axis or out of range
+  HEALTH_S: 1,        // drift check interval
+  DRIFT_FRAC: 0.4,    // axis counts as lost when it explains less than this share of the window's motion
+};
+const REP_BODY = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];   // MediaPipe pose landmark indices
+
+const repPct = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.floor(p * (sorted.length - 1))))];
+const repRange = u => { const s = Float64Array.from(u).sort(); return repPct(s, 0.97) - repPct(s, 0.03); };
+
+// Zone state machine on the 1D signal. Counts each return to the zone the set started in.
+class RepZones {
+  constructor(c, lo, hi) { this.c = c; this.L = lo; this.H = hi; this.reps = 0; this.cur = 0; this.S = 0; this.ext = 0; this.lastS = 0; }
+  step(t, u) {
+    const c = this.c;
+    if (this.H - this.L < c.MIN_AMP) { const m = (this.H + this.L) / 2; this.L = m - c.MIN_AMP / 2; this.H = m + c.MIN_AMP / 2; }
+    const R = this.H - this.L;
+    const z = u <= this.L + c.ZONE_FRAC * R ? -1 : u >= this.H - c.ZONE_FRAC * R ? 1 : 0;
+    if (!z) return false;
+    if (!this.cur) { this.cur = this.S = z; this.ext = u; this.lastS = t; return false; }
+    if (z === this.cur) { this.ext = z > 0 ? Math.max(this.ext, u) : Math.min(this.ext, u); return false; }
+    // leaving a zone: nudge that end of the range toward how far this visit went
+    if (this.cur > 0) this.H += (this.ext > this.H ? c.GROW : c.SHRINK) * (this.ext - this.H);
+    else this.L += (this.ext < this.L ? c.GROW : c.SHRINK) * (this.ext - this.L);
+    this.cur = z; this.ext = u;
+    if (z !== this.S || t - this.lastS < c.MIN_REP_S) return false;
+    this.lastS = t; this.reps++;
+    return true;
+  }
+}
+
+class RepCounter {
+  constructor(cfg) { this.c = Object.assign({}, REP_CFG, cfg); this.reset(); }
+
+  // New set: forget everything.
+  reset() {
+    this.count = 0; this.phase = 'calibrating';
+    this.buf = []; this.S = new Float64Array(2 * REP_BODY.length); this.seen = new Uint8Array(REP_BODY.length);
+    this.scale = null; this.lastT = null; this.u = null;
+    this.model = null; this.trk = null; this.prevW = null;
+    this.nextCal = 0; this.nextHealth = 0; this.driftSince = null;
+  }
+
+  state() { return { count: this.count, phase: this.phase, u: this.u, amp: this.trk ? this.trk.H - this.trk.L : null }; }
+
+  push(frame) {
+    const c = this.c, lm = frame && frame.landmarks, t = frame && frame.t;
+    if (!lm || lm.length < 29 || !(t >= 0)) return this.state();
+    if (this.lastT !== null && t <= this.lastT) return this.state();
+    const asp = frame.aspect || 1;
+    const dt = this.lastT === null ? 0 : t - this.lastT;
+    const ok = i => { const p = lm[i]; return !!p && (p.visibility === undefined || p.visibility >= c.VIS_MIN) && isFinite(p.x) && isFinite(p.y); };
+
+    // Body size: the largest of torso length and shoulder/hip width (scaled up), so foreshortening of one never shrinks it.
+    const sh = [11, 12].filter(ok), hp = [23, 24].filter(ok);
+    const mid = a => [a.reduce((s, i) => s + lm[i].x * asp, 0) / a.length, a.reduce((s, i) => s + lm[i].y, 0) / a.length];
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const cand = [];
+    if (sh.length && hp.length) cand.push(dist(mid(sh), mid(hp)));
+    if (sh.length === 2) cand.push(dist(mid([11]), mid([12])) / 0.8);
+    if (hp.length === 2) cand.push(dist(mid([23]), mid([24])) / 0.6);
+    const raw = cand.length ? Math.max(...cand) : 0;
+    if (raw >= c.SCALE_MIN) this.scale = this.scale === null ? raw : this.scale + (raw - this.scale) * (1 - Math.exp(-dt / c.SCALE_TAU));
+    if (this.scale === null) return this.state();
+
+    // Smoothed joint positions in body-size units. A joint that is not visible keeps its last value.
+    const a = dt > 0 ? 1 - Math.exp(-dt / c.SMOOTH_TAU) : 1;
+    const v = new Uint8Array(REP_BODY.length);
+    let any = false;
+    for (let j = 0; j < REP_BODY.length; j++) {
+      const i = REP_BODY[j];
+      if (ok(i)) {
+        const x = lm[i].x * asp / this.scale, y = lm[i].y / this.scale;
+        if (!this.seen[j]) { this.S[2 * j] = x; this.S[2 * j + 1] = y; this.seen[j] = 1; }
+        else { this.S[2 * j] += (x - this.S[2 * j]) * a; this.S[2 * j + 1] += (y - this.S[2 * j + 1]) * a; }
+        v[j] = 1;
+      }
+      if (this.seen[j]) any = true;
+    }
+    if (!any) return this.state();
+    this.lastT = t;
+    const fr = { t, f: Float64Array.from(this.S), v };
+    this.buf.push(fr);
+    const keep = this.phase === 'calibrating' ? c.CAL_MAX_S : c.WINDOW_S;
+    if (t - this.buf[0].t > keep * 1.25) this.buf = this.buf.filter(x => t - x.t <= keep);
+
+    if (this.phase === 'calibrating') {
+      if (t - this.buf[0].t >= c.CAL_MIN_S && t >= this.nextCal) { this.nextCal = t + c.CAL_STEP_S; this._calibrate(t); }
+    } else {
+      this.u = this._proj(this.model, fr.f);
+      if (this.trk.step(t, this.u)) this.count++;
+      if (t >= this.nextHealth) { this.nextHealth = t + c.HEALTH_S; this._health(t); }
+    }
+    return this.state();
+  }
+
+  // PCA over frames: dominant direction of motion of the joints that were visible most of the time.
+  _fit(fr, prevW) {
+    const n = fr.length, N = REP_BODY.length;
+    if (n < 8) return null;
+    const cs = [];
+    for (let j = 0; j < N; j++) {
+      let s = 0; for (const x of fr) s += x.v[j];
+      if (s / n >= 0.5) cs.push(2 * j, 2 * j + 1);
+    }
+    const d = cs.length;
+    if (d < 4) return null;
+    const mean = new Float64Array(2 * N);
+    for (const k of cs) { let s = 0; for (const x of fr) s += x.f[k]; mean[k] = s / n; }
+    const cov = new Float64Array(d * d), dv = new Float64Array(d);
+    for (const x of fr) {
+      for (let p = 0; p < d; p++) dv[p] = x.f[cs[p]] - mean[cs[p]];
+      for (let p = 0; p < d; p++) { const dp = dv[p]; for (let q = p; q < d; q++) cov[p * d + q] += dp * dv[q]; }
+    }
+    for (let p = 0; p < d; p++) for (let q = p; q < d; q++) { cov[p * d + q] /= n; cov[q * d + p] = cov[p * d + q]; }
+    let best = 0;
+    for (let p = 1; p < d; p++) if (cov[p * d + p] > cov[best * d + best]) best = p;
+    if (cov[best * d + best] < 1e-12) return null;
+    let w = new Float64Array(d);
+    for (let p = 0; p < d; p++) w[p] = cov[p * d + best];
+    const unit = x => { let s = 0; for (let p = 0; p < d; p++) s += x[p] * x[p]; s = Math.sqrt(s) || 1; for (let p = 0; p < d; p++) x[p] /= s; };
+    unit(w);
+    for (let it = 0; it < 100; it++) {
+      const y = new Float64Array(d);
+      for (let p = 0; p < d; p++) { let s = 0; for (let q = 0; q < d; q++) s += cov[p * d + q] * w[q]; y[p] = s; }
+      unit(y);
+      let dot = 0; for (let p = 0; p < d; p++) dot += y[p] * w[p];
+      w = y;
+      if (dot > 1 - 1e-10) break;
+    }
+    // Sign: match the previous axis so the signal never flips between fits; first fit has no reference.
+    let flip = false;
+    if (prevW) { let dot = 0; for (let p = 0; p < d; p++) dot += prevW[cs[p]] * w[p]; flip = dot < 0; }
+    else { let m = 0, mi = 0; for (let p = 0; p < d; p++) if (Math.abs(w[p]) > m) { m = Math.abs(w[p]); mi = p; } flip = w[mi] < 0; }
+    const full = new Float64Array(2 * N);
+    let k = 0;
+    for (let p = 0; p < d; p++) full[cs[p]] = flip ? -w[p] : w[p];
+    for (let j = 0; j < N; j++) k = Math.max(k, Math.hypot(full[2 * j], full[2 * j + 1]));
+    return { cs, mean, w: full, k };
+  }
+
+  // Projection in "torso lengths moved by the most-moving joint".
+  _proj(m, f) {
+    let s = 0;
+    for (const i of m.cs) s += m.w[i] * (f[i] - m.mean[i]);
+    return s * m.k;
+  }
+
+  _calibrate() {
+    const c = this.c, buf = this.buf;
+    const fit = this._fit(buf, this.prevW);
+    if (!fit) return;
+    const us = buf.map(x => this._proj(fit, x.f));
+    const sorted = Float64Array.from(us).sort();
+    const lo = repPct(sorted, 0.03), hi = repPct(sorted, 0.97);
+    if (hi - lo < c.MIN_AMP) return;
+    const trk = new RepZones(c, lo, hi);
+    let reps = 0;
+    for (let i = 0; i < buf.length; i++) if (trk.step(buf[i].t, us[i])) reps++;
+    if (reps < c.CAL_CYCLES) return;
+    this.model = fit; this.trk = trk; this.prevW = fit.w;
+    this.count += reps;
+    this.phase = 'tracking';
+    this.u = us[us.length - 1];
+    this.driftSince = null;
+    this.nextHealth = buf[buf.length - 1].t + c.HEALTH_S;
+    const t = buf[buf.length - 1].t;
+    this.buf = buf.filter(x => t - x.t <= c.WINDOW_S);
+  }
+
+  _health(t) {
+    const c = this.c, win = this.buf, m = this.model, trk = this.trk;
+    if (t - win[0].t < 2) return;
+    const R1 = repRange(win.map(x => this._proj(m, x.f)));
+    const fit2 = this._fit(win, m.w);
+    const R2 = fit2 ? repRange(win.map(x => this._proj(fit2, x.f))) : 0;
+    const R = trk.H - trk.L;
+    const drift = (R2 >= c.MIN_AMP && R1 < c.DRIFT_FRAC * R2) || this.u < trk.L - R || this.u > trk.H + R;
+    if (!drift) { this.driftSince = null; return; }
+    if (this.driftSince === null) this.driftSince = t;
+    if (t - this.driftSince < c.LOST_S) return;
+    // Lost: calibrate again from the frames since the drift began. The count so far is kept.
+    const from = this.driftSince - 1;
+    this.buf = win.filter(x => x.t >= from);
+    this.phase = 'calibrating'; this.model = null; this.trk = null; this.driftSince = null; this.nextCal = 0;
+  }
+}
+</script>
 <script>
 // Storage names below still say "workouts" on purpose: renaming them would orphan existing logs and backups.
 const db = new Dexie('WorkoutsDB');
@@ -350,7 +627,7 @@ const PARTS = new Map(WORKOUT_PARTS.map(p => [p.id, p]));
 // ── Remembered UI state ─────────────────────────────────────────────────────
 // View, body part, glyph mode and last sets/reps/seconds survive refresh.
 // The date always starts on today (start of the day).
-const ui = Object.assign({ view: 'today', part: 'core', sets: 3, reps: 12, seconds: 30, glyphMode: 'anim' }, loadUi());
+const ui = Object.assign({ view: 'today', part: 'core', sets: 3, reps: 12, seconds: 30, glyphMode: 'anim', rest: 60, facing: 'user' }, loadUi());
 // Filters of the removed "More" card; drop them from the saved prefs.
 for (const k of ['moreOpen', 'fLevel', 'fType', 'fGear', 'fAll']) delete ui[k];
 if (!['today', 'week', 'month'].includes(ui.view)) ui.view = 'today';
@@ -358,6 +635,9 @@ if (!PARTS.has(ui.part)) ui.part = 'core';
 // Animate became the default. Saved prefs only held the old default 'side', so reset them once.
 if (ui.gmVer !== 2) { ui.glyphMode = 'anim'; ui.gmVer = 2; }
 if (ui.glyphMode !== 'side') ui.glyphMode = 'anim';
+// Camera counter prefs: rest between sets (seconds) and which camera to use.
+if (!Number.isInteger(ui.rest) || ui.rest < 10 || ui.rest > 300) ui.rest = 60;
+if (ui.facing !== 'environment') ui.facing = 'user';
 
 function loadUi() { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch (e) { return {}; } }
 function saveUi() { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch (e) {} }
@@ -698,6 +978,8 @@ function openExercise(id) {
   $('f-reps').required = !hold;
   $('f-secs').required = hold;
   $('f-note').value = '';
+  $('exd-cam-t').textContent = hold ? 'Time it' : 'Count with camera';
+  $('exd-cam-s').textContent = hold ? 'Countdown timer, a tone when each hold ends' : 'Prop your phone up, do the set in silence, hear one tone at the end';
   $('exd').showModal();
 }
 
@@ -733,6 +1015,351 @@ $('exd-form').addEventListener('submit', async ev => {
   await reload();
   toast(`Logged ${exCur.name} · ${amount(row)}${date !== viewDate ? ` on ${fmtShort(date)}` : ''}`);
 });
+
+// ── Camera counter session ──────────────────────────────────────────────────
+// Reps: count full cycles of motion with the camera (RepCounter above), one tone when the set's target is hit.
+// Holds: no camera, a countdown timer. Both: get-ready countdown, rest between sets, the log form prefilled at the end.
+// On device only. The pose model and its WASM runtime are vendored in vendor/mediapipe/ (see its README) and are
+// imported lazily, only when camera mode opens, never on page load. Video frames are never stored or uploaded.
+// Closing the dialog any way (Stop, ✕, Escape, backdrop tap) acts as Stop: nothing is saved until the user taps Log it.
+const POSE_DIR = 'vendor/mediapipe';
+const CAMX = { READY_S: 3, REST_STEP: 15, REST_MIN: 10, REST_MAX: 300, TICK_FROM: 3, LOST_HINT_S: 3 };
+const POSE_LINES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
+const counter = new RepCounter();
+let sess = null;            // the running session, null when the dialog is closed
+let camStream = null, camRaf = 0, camTimer = 0, camTok = 0, lastVT = -1, seenAt = 0;
+let landmarker = null, poseP = null, poseMake = null, poseDelegate = 'GPU';
+
+const fmtClock = s => s >= 60 ? `${Math.floor(s / 60)}:${pad(s % 60)}` : String(s);
+
+// Audio: synthesized with Web Audio, no files. The context is created/resumed inside the Start tap so iOS allows it.
+// iOS mutes Web Audio when the silent switch is on. Two mitigations, both unverified on a real iPhone:
+// navigator.audioSession.type = 'playback' (Safari 16.4+) and a silent looping <audio> element that keeps the page
+// on the "playback" audio channel. Side effect: 'playback' pauses other apps' audio while a session runs.
+let actx = null, keepAlive = null, keepAliveUrl = null;
+function audioUnlock() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  try {
+    if (AC && !actx) actx = new AC();
+    if (actx && actx.state !== 'running') actx.resume();
+  } catch (e) { actx = null; }
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  try {
+    if (!keepAlive) {
+      // 1s of 8-bit mono silence as a WAV
+      const n = 8000, b = new Uint8Array(44 + n).fill(128), dv = new DataView(b.buffer);
+      const str = (o, s) => [...s].forEach((ch, i) => b[o + i] = ch.charCodeAt(0));
+      str(0, 'RIFF'); dv.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
+      dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true);
+      str(36, 'data'); dv.setUint32(40, n, true);
+      keepAliveUrl = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+      keepAlive = new Audio(keepAliveUrl); keepAlive.loop = true; keepAlive.volume = 0.01;
+    }
+    keepAlive.play().catch(() => {});
+  } catch (e) {}
+}
+function audioRelease() {
+  // Delayed so the finish tone is not cut off when the channel drops back to the ringer-switch category.
+  setTimeout(() => { if (!sess && keepAlive) keepAlive.pause(); }, 4000);
+}
+function note(freq, at, dur, gain) {
+  const o = actx.createOscillator(), o2 = actx.createOscillator(), g = actx.createGain(), g2 = actx.createGain();
+  o.type = 'sine'; o.frequency.value = freq; o2.type = 'sine'; o2.frequency.value = freq * 2.01; g2.gain.value = 0.18;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(gain, at + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g); o2.connect(g2); g2.connect(g); g.connect(actx.destination);
+  o.start(at); o2.start(at); o.stop(at + dur + 0.05); o2.stop(at + dur + 0.05);
+}
+function play(kind) {
+  if (!actx) return;
+  if (actx.state !== 'running') actx.resume();
+  const t = actx.currentTime + 0.02;
+  if (kind === 'tick') note(1568, t, 0.09, 0.07);
+  else if (kind === 'set') { note(1175, t, 0.5, 0.2); note(1760, t + 0.13, 0.9, 0.2); }                    // soft two-note rise
+  else if (kind === 'done') { note(1175, t, 0.5, 0.2); note(1480, t + 0.14, 0.5, 0.2); note(1976, t + 0.28, 1.5, 0.22); }
+}
+
+// Screen stays on during a session.
+let wake = null;
+async function wakeOn() {
+  try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) { wake = null; }
+}
+function wakeOff() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && sess && sess.phase !== 'idle') wakeOn(); });
+
+// Pose model: loaded once, on first use. GPU first, CPU if that fails.
+function loadPose() {
+  if (landmarker) return Promise.resolve(landmarker);
+  if (poseP) return poseP;
+  poseP = (async () => {
+    const abs = p => new URL(`${POSE_DIR}/${p}`, location.href).href;
+    const vision = await import(abs('vision_bundle.mjs'));
+    const fileset = await vision.FilesetResolver.forVisionTasks(abs('wasm'));
+    poseMake = delegate => vision.PoseLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: abs('pose_landmarker_lite.task'), delegate },
+      runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5,
+    });
+    try { landmarker = await poseMake('GPU'); poseDelegate = 'GPU'; }
+    catch (e) { landmarker = await poseMake('CPU'); poseDelegate = 'CPU'; }
+    return landmarker;
+  })();
+  poseP.catch(() => { poseP = null; });
+  return poseP;
+}
+
+const camMsg = (t, err) => { const m = $('cam-msg'); m.textContent = t || ''; m.classList.toggle('err', !!err); };
+function camErrText(e) {
+  const n = e && e.name;
+  if (n === 'NotAllowedError' || n === 'SecurityError') return 'Camera is blocked. Allow camera access for this site, then reopen.';
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No camera found on this device.';
+  if (n === 'NotReadableError') return 'The camera is in use by another app.';
+  return 'Could not start the camera.';
+}
+
+async function startCamera() {
+  const tok = ++camTok;
+  sess.camReady = false;
+  camMsg('Starting camera…');
+  renderSess();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    camMsg('The camera needs a secure page (https:// or localhost).', true); return;
+  }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: ui.facing }, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+  } catch (e) { if (tok === camTok) camMsg(camErrText(e), true); return; }
+  if (tok !== camTok) { stream.getTracks().forEach(t => t.stop()); return; }
+  camStream = stream;
+  const v = $('cam-video');
+  v.srcObject = stream;
+  v.addEventListener('loadedmetadata', fitView, { once: true });
+  try { await v.play(); } catch (e) {}
+  if (tok !== camTok) return;
+  $('camview').classList.toggle('mirror', ui.facing === 'user');
+  $('camview').hidden = false;
+  fitView();
+  if (!landmarker) camMsg('Loading pose model (about 15 MB, first time only)…');
+  try { await loadPose(); }
+  catch (e) { if (tok === camTok) camMsg('Could not load the pose model. Check the connection and reopen.', true); return; }
+  if (tok !== camTok) return;
+  camMsg('');
+  sess.camReady = true;
+  lastVT = -1;
+  cancelAnimationFrame(camRaf);
+  camRaf = requestAnimationFrame(camLoop);
+  renderSess();
+}
+function fitView() {
+  const v = $('cam-video');
+  if (!v.videoWidth) return;
+  $('camview').style.setProperty('--ar', v.videoWidth / v.videoHeight);
+  $('cam-canvas').width = v.videoWidth; $('cam-canvas').height = v.videoHeight;
+}
+function stopCamera() {
+  camTok++;
+  cancelAnimationFrame(camRaf); camRaf = 0;
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  camStream = null;
+  const v = $('cam-video');
+  v.srcObject = null;
+  const cv = $('cam-canvas');
+  cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+  $('camview').hidden = true;
+}
+
+const lmOk = p => p && (p.visibility === undefined || p.visibility >= 0.5);
+function camLoop() {
+  camRaf = requestAnimationFrame(camLoop);
+  const s = sess, v = $('cam-video');
+  if (!s || !landmarker || v.readyState < 2 || v.currentTime === lastVT) return;
+  // Resting: skip detection to save battery, wake up a few seconds before the next set so the preview is live.
+  if (s.phase === 'rest' && (s.until - performance.now()) / 1000 > CAMX.READY_S + 1) return;
+  if (s.phase === 'done') return;
+  lastVT = v.currentTime;
+  let lm = null;
+  try {
+    const res = landmarker.detectForVideo(v, performance.now());
+    lm = res.landmarks && res.landmarks[0] || null;
+  } catch (e) {
+    if (poseDelegate === 'GPU' && poseMake) {   // GPU failed at run time: switch to CPU once
+      poseDelegate = 'CPU';
+      const old = landmarker; landmarker = null;
+      poseMake('CPU').then(l => { landmarker = l; try { old.close(); } catch (e2) {} }).catch(() => camMsg('Pose detection failed. Reopen to retry.', true));
+    }
+    return;
+  }
+  drawPose(lm);
+  const now = performance.now();
+  if (lm) seenAt = now;
+  if (s.phase === 'go' && !s.hold) {
+    if (lm) {
+      const st = counter.push({ t: now / 1000, landmarks: lm, aspect: v.videoWidth / v.videoHeight });
+      const n = Math.min(st.count, s.target);   // calibration can credit several reps at once
+      if (n !== s.reps) { s.reps = n; renderSess(); }
+      if (n >= s.target) finishSet();
+    }
+    camMsg(now - seenAt > CAMX.LOST_HINT_S * 1000 ? "Can't see you. Check the camera view." : '');
+  } else if (s.phase === 'idle' || s.phase === 'ready') {
+    const torso = lm && (lmOk(lm[11]) || lmOk(lm[12])) && (lmOk(lm[23]) || lmOk(lm[24]));
+    camMsg(!lm ? 'No body in view yet.' : torso ? 'In frame. Ready when you are.' : 'Move back until your shoulders and hips show.');
+  }
+}
+function drawPose(lm) {
+  const cv = $('cam-canvas'), g = cv.getContext('2d');
+  g.clearRect(0, 0, cv.width, cv.height);
+  if (!lm) return;
+  const W = cv.width, H = cv.height, u = W / 320;
+  g.lineWidth = 3 * u; g.lineCap = 'round';
+  g.strokeStyle = 'rgba(255,255,255,.85)';
+  for (const [a, b] of POSE_LINES) {
+    if (!lmOk(lm[a]) || !lmOk(lm[b])) continue;
+    g.beginPath(); g.moveTo(lm[a].x * W, lm[a].y * H); g.lineTo(lm[b].x * W, lm[b].y * H); g.stroke();
+  }
+  g.fillStyle = '#fb923c';
+  for (const i of REP_BODY) if (lmOk(lm[i])) { g.beginPath(); g.arc(lm[i].x * W, lm[i].y * H, 4 * u, 0, 7); g.fill(); }
+}
+
+// ── Session flow ────────────────────────────────────────────────────────────
+function openCam() {
+  if (!exCur) return;
+  const hold = exCur.mode === 'hold';
+  const sets = intIn($('f-sets').value, 1, 99);
+  const target = hold ? intIn($('f-secs').value, 1, 3600) : intIn($('f-reps').value, 1, 999);
+  if (sets === null || target === null) { toast(hold ? 'Set sets (1 to 99) and seconds first' : 'Set sets (1 to 99) and reps first'); return; }
+  sess = { ex: exCur, hold, sets, target, set: 1, done: [], phase: 'idle', reps: 0, until: 0, tickAt: 0, setStart: 0, camReady: hold, started: false };
+  $('camd-name').textContent = exCur.name;
+  $('cam-flip').hidden = hold;
+  $('cam-priv').hidden = hold;
+  $('camview').hidden = true;
+  camMsg('');
+  renderSess();
+  $('camd').showModal();
+  if (!hold) startCamera();
+}
+$('exd-cam').addEventListener('click', openCam);
+
+function secsLeft() { return Math.max(0, Math.ceil((sess.until - performance.now()) / 1000)); }
+
+function renderSess() {
+  const s = sess;
+  if (!s) return;
+  const d = $('camd');
+  if (d.dataset.phase !== s.phase) d.dataset.phase = s.phase;
+  $('camd-set').textContent = s.phase === 'done' ? 'Done' : `Set ${s.set} of ${s.sets}`;
+  const left = s.phase === 'idle' ? 0 : secsLeft();
+  let phase = '', big = '', target = '';
+  if (s.phase === 'idle') { phase = s.hold ? 'Hold' : 'Reps'; big = s.hold ? fmtClock(s.target) : '0'; target = s.hold ? 'per set' : `/ ${s.target}`; }
+  else if (s.phase === 'ready') { phase = 'Get in position'; big = String(left); target = s.hold ? `Hold ${fmtSecs(s.target)}` : `/ ${s.target}`; }
+  else if (s.phase === 'go') { phase = s.hold ? 'Hold' : 'Counting'; big = s.hold ? String(left) : String(s.reps); target = s.hold ? 'seconds left' : `/ ${s.target}`; }
+  else if (s.phase === 'rest') { phase = 'Rest'; big = fmtClock(left); target = `Next: set ${s.set + 1} of ${s.sets}`; }
+  else { phase = 'Done'; big = String(s.sets); target = s.sets === 1 ? 'set' : 'sets'; }
+  $('cam-phase').textContent = phase;
+  $('cam-big').textContent = big;
+  $('cam-target').textContent = target;
+  $('cam-opts').hidden = s.phase !== 'idle';
+  $('rest-val').textContent = fmtSecs(ui.rest);
+  const go = $('cam-go');
+  go.textContent = s.phase === 'idle' ? 'Start' : 'Stop';
+  go.classList.toggle('stopbtn', s.phase !== 'idle');
+  go.disabled = s.phase === 'idle' && !s.camReady;
+}
+
+function beginTimer() { if (!camTimer) camTimer = setInterval(tick, 100); }
+function startSession() {
+  const s = sess;
+  audioUnlock();
+  wakeOn();
+  s.started = true;
+  s.phase = 'ready'; s.until = performance.now() + CAMX.READY_S * 1000; s.tickAt = 0;
+  beginTimer();
+  renderSess();
+}
+function beginSet() {
+  const s = sess;
+  s.phase = 'go'; s.reps = 0; s.setStart = performance.now(); s.tickAt = 0;
+  if (s.hold) s.until = s.setStart + s.target * 1000;
+  else { counter.reset(); seenAt = s.setStart; }
+  camMsg('');
+  renderSess();
+}
+function finishSet() {
+  const s = sess;
+  if (!s || s.phase !== 'go') return;
+  s.done.push(s.target);
+  if (s.set >= s.sets) {
+    play('done');
+    s.phase = 'done';
+    s.finished = true;
+    renderSess();
+    $('camd').close();         // the close handler fills the log form
+  } else {
+    play('set');
+    s.phase = 'rest'; s.until = performance.now() + ui.rest * 1000; s.tickAt = 0;
+    renderSess();
+  }
+}
+function tick() {
+  const s = sess;
+  if (!s) return;
+  if (s.phase === 'ready' || s.phase === 'rest' || (s.phase === 'go' && s.hold)) {
+    const left = secsLeft();
+    if (left !== s.tickAt) {
+      s.tickAt = left;
+      if (left > 0 && left <= CAMX.TICK_FROM) play('tick');
+    }
+    if (left === 0) {
+      if (s.phase === 'ready') beginSet();
+      else if (s.phase === 'rest') { s.set++; beginSet(); }
+      else finishSet();
+      return;
+    }
+  }
+  renderSess();
+}
+
+$('cam-go').addEventListener('click', () => {
+  if (!sess) return;
+  if (sess.phase === 'idle') startSession();
+  else $('camd').close();                         // Stop
+});
+$('camd-close').addEventListener('click', () => $('camd').close());
+$('rest-dec').addEventListener('click', () => { ui.rest = Math.max(CAMX.REST_MIN, ui.rest - CAMX.REST_STEP); saveUi(); renderSess(); });
+$('rest-inc').addEventListener('click', () => { ui.rest = Math.min(CAMX.REST_MAX, ui.rest + CAMX.REST_STEP); saveUi(); renderSess(); });
+$('cam-flip').addEventListener('click', () => {
+  if (!sess || sess.phase !== 'idle') return;
+  ui.facing = ui.facing === 'user' ? 'environment' : 'user'; saveUi();
+  stopCamera(); startCamera();
+});
+
+// Every way out ends here: release camera, loop, timers, wake lock, then hand the numbers to the log form.
+$('camd').addEventListener('close', () => {
+  const s = sess;
+  sess = null;
+  clearInterval(camTimer); camTimer = 0;
+  stopCamera();
+  wakeOff();
+  audioRelease();
+  if (s && s.started) applyResult(s);
+});
+
+// Prefill the exercise dialog's log form with what was actually done. Never saves by itself.
+function applyResult(s) {
+  const now = performance.now();
+  const partial = s.phase !== 'go' ? 0 : s.hold ? Math.max(0, Math.floor((now - s.setStart) / 1000)) : s.reps;
+  const full = s.done.length;
+  let sets, amount, extra = '';
+  if (full) {
+    sets = full; amount = s.target;
+    if (partial > 0) extra = `Stopped in set ${full + 1} after ${s.hold ? fmtSecs(partial) : `${partial} reps`}.`;
+  } else if (partial > 0) { sets = 1; amount = partial; }
+  else { toast('Nothing counted, nothing to log'); return; }
+  $('f-sets').value = sets;
+  (s.hold ? $('f-secs') : $('f-reps')).value = amount;
+  if (extra) $('f-note').value = extra;
+  toast(s.finished ? 'Done. Check the numbers, then Log it' : 'Stopped. Check the numbers, then Log it');
+  $('exd-form').scrollIntoView({ block: 'center' });
+}
 
 // ── Edit dialog ─────────────────────────────────────────────────────────────
 function openEdit(id) {
@@ -908,7 +1535,7 @@ document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e =
 applyGlyphMode();
 (async () => {
   await reload();
-})().catch(err => { console.error(err); toast(err?.message || 'Startup failed'); });
+})().catch(err => { console.error(err); toast("Couldn't start the page: " + (err?.message || 'unknown error')); });
 </script>
   <script src="pwa-register.js"></script>
 </body>
