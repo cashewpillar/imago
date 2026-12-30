@@ -57,12 +57,19 @@ async function triggerInstallPrompt() {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    let refreshing = false;
+    // Was this page opened under a worker already? Then a takeover means newer files exist.
+    // On the very first visit the page is already current, so there is nothing to offer.
+    const hadWorker = !!navigator.serviceWorker.controller;
 
+    // A new worker took over. Never reload on our own: a forced reload shows a blank page
+    // when the app is resumed. Offer the update and let the person take it.
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (refreshing) return;
-      refreshing = true;
-      window.location.reload();
+      if (hadWorker) showUpdateBar();
+    });
+
+    // The worker fetched newer files behind the page: offer them, never force them.
+    navigator.serviceWorker.addEventListener('message', event => {
+      if (event.data && event.data.type === 'UPDATE_READY') showUpdateBar();
     });
 
     navigator.serviceWorker.register(swUrl).then(registration => {
@@ -86,4 +93,21 @@ if ('serviceWorker' in navigator) {
       console.error('Service worker registration failed:', error);
     });
   });
+}
+
+// Page-agnostic: CSS vars with fallbacks, inline button styles (no dependence on .btn).
+function showUpdateBar() {
+  if (document.getElementById('update-bar')) return;
+  const bar = document.createElement('div');
+  bar.id = 'update-bar';
+  bar.setAttribute('role', 'status');
+  bar.style.cssText = 'position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;background:var(--bg2,#fff);color:var(--text,#000);border:1px solid var(--border2,#ccc);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:13px;font-family:inherit;';
+  bar.innerHTML = '<span>Update ready</span><button type="button">Reload</button><button type="button" aria-label="Dismiss">\u2715</button>';
+  const [reload, dismiss] = bar.querySelectorAll('button');
+  const base = 'font:inherit;font-size:13px;cursor:pointer;border-radius:8px;padding:6px 12px;border:1px solid var(--border2,#ccc);';
+  reload.style.cssText = base + 'background:var(--accent,#2563eb);color:var(--accent-text,#fff);border-color:transparent;';
+  dismiss.style.cssText = base + 'background:transparent;color:inherit;border-color:transparent;padding:6px 8px;';
+  reload.onclick = () => window.location.reload();
+  dismiss.onclick = () => bar.remove();
+  document.body.appendChild(bar);
 }
