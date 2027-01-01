@@ -87,7 +87,7 @@ dialog h2{font-size:16px;font-weight:600;margin-bottom:4px}
 <body>
 <header>
   <h1>Meds</h1>
-  <button class="icon-btn" id="menu-btn" type="button" aria-label="Data menu">⋯</button>
+  <button class="icon-btn" id="menu-btn" type="button" data-opens="menu" aria-label="Data menu">⋯</button>
 </header>
 
 <main>
@@ -118,7 +118,7 @@ dialog h2{font-size:16px;font-weight:600;margin-bottom:4px}
   </section>
 </main>
 
-<dialog id="edit">
+<dialog id="edit" data-testid="modal">
   <form method="dialog" id="edit-form">
     <h2>Edit dose</h2>
     <div class="field"><input id="e-med" type="text" placeholder="Medicine" autocomplete="off" autocapitalize="characters" aria-label="Medicine" required></div>
@@ -129,13 +129,13 @@ dialog h2{font-size:16px;font-weight:600;margin-bottom:4px}
     <div class="field"><textarea id="e-note" rows="3" placeholder="Note (optional)" aria-label="Note"></textarea></div>
     <div class="actions">
       <button type="button" class="danger" id="e-delete">Delete</button>
-      <button type="button" id="e-cancel">Cancel</button>
+      <button type="button" id="e-cancel" data-testid="modal-close">Cancel</button>
       <button type="submit" class="save">Save</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="menu">
+<dialog id="menu" data-testid="modal">
   <h2>Data</h2>
   <div class="menu">
     <button type="button" id="m-export">Export<small>Download all entries as JSON</small></button>
@@ -277,7 +277,7 @@ function renderHistory() {
   for (const e of list) {
     const day = dayLabel(e.takenAt);
     if (day !== lastDay) { html += `<div class="day">${esc(day)}</div>`; lastDay = day; }
-    html += `<button type="button" class="entry" data-id="${e.id}">
+    html += `<button type="button" class="entry" data-id="${e.id}" data-opens="edit">
       <span class="e-time">${fmtTime(e.takenAt)}</span>
       <span class="e-main"><div class="e-med">${esc(e.med)}</div>${e.note ? `<div class="e-note">${esc(e.note)}</div>` : ''}</span>
     </button>`;
@@ -481,7 +481,7 @@ els.file.addEventListener('change', async () => {
 
 // ── Init ────────────────────────────────────────────────────────────────────
 initForm();
-reload().catch(err => { console.error(err); toast(err?.message || 'Startup failed'); });
+reload().catch(err => { console.error(err); toast("Couldn't start the page: " + (err?.message || 'unknown error')); });
 
 // Tap outside a dialog to close. Dialogs have padding, so a click on it also targets
 // the <dialog>; the rect test tells padding (inside the box) from the backdrop (outside).

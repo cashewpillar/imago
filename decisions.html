@@ -153,16 +153,16 @@ dialog h2{font-size:16px;font-weight:600;margin-bottom:4px}
   <header>
     <h1>Decisions</h1>
     <div class="header-actions">
-      <button class="btn btn-primary add-btn" id="add-d" type="button">
+      <button class="btn btn-primary add-btn" id="add-d" type="button" data-creates="decision" data-opens="d-dlg">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></svg>
         Add decision
       </button>
-      <button class="icon-btn" id="menu-btn" type="button" aria-label="Data menu">⋯</button>
+      <button class="icon-btn" id="menu-btn" type="button" data-opens="menu" aria-label="Data menu">⋯</button>
     </div>
   </header>
 </div>
 
-<button class="fab-add" id="fab" type="button" aria-label="Add decision">
+<button class="fab-add" id="fab" type="button" data-creates="decision" data-opens="d-dlg" aria-label="Add decision">
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></svg>
 </button>
 
@@ -188,7 +188,7 @@ dialog h2{font-size:16px;font-weight:600;margin-bottom:4px}
   </div>
 </main>
 
-<dialog id="d-dlg">
+<dialog id="d-dlg" data-testid="modal">
   <form method="dialog" id="d-form">
     <h2 id="d-dlg-title">Add decision</h2>
     <div class="field"><label for="d-title">Decision</label><input id="d-title" type="text" placeholder="e.g. Continue renting?" autocomplete="off" required></div>
@@ -198,13 +198,13 @@ dialog h2{font-size:16px;font-weight:600;margin-bottom:4px}
     <div class="field"><label for="d-note">Where I landed</label><textarea id="d-note" rows="3" placeholder="Optional. The call and why."></textarea></div>
     <div class="actions">
       <button type="button" class="danger" id="d-delete">Delete</button>
-      <button type="button" id="d-cancel">Cancel</button>
+      <button type="button" id="d-cancel" data-testid="modal-close">Cancel</button>
       <button type="submit" class="save">Save</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="i-dlg">
+<dialog id="i-dlg" data-testid="modal">
   <form method="dialog" id="i-form">
     <h2 id="i-dlg-title">Add item</h2>
     <div class="field"><div class="kind-pick" id="i-kinds"></div></div>
@@ -212,13 +212,13 @@ dialog h2{font-size:16px;font-weight:600;margin-bottom:4px}
     <div class="field" id="i-ref-wrap"><label for="i-ref">Responds to</label><select id="i-ref"></select></div>
     <div class="actions">
       <button type="button" class="danger" id="i-delete">Delete</button>
-      <button type="button" id="i-cancel">Cancel</button>
+      <button type="button" id="i-cancel" data-testid="modal-close">Cancel</button>
       <button type="submit" class="save">Save</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="menu">
+<dialog id="menu" data-testid="modal">
   <h2>Data</h2>
   <div class="menu">
     <button type="button" id="m-export">Export<small>Download all decisions as JSON</small></button>
@@ -336,7 +336,7 @@ function renderFilters() {
 function itemHtml(it, nums) {
   const ref = it.parentId && nums.has(it.parentId) ? `<span class="ref" title="Responds to question ${nums.get(it.parentId)}">↳ ${nums.get(it.parentId)}</span>` : '';
   const num = it.kind === 'question' ? `<span class="ref">${nums.get(it.id)}</span>` : '';
-  return `<button type="button" class="it k-${it.kind}" data-item="${it.id}">${num}${ref}<span class="t">${esc(it.text)}</span></button>`;
+  return `<button type="button" class="it k-${it.kind}" data-item="${it.id}" data-opens="i-dlg">${num}${ref}<span class="t">${esc(it.text)}</span></button>`;
 }
 
 // One kind's list inside a decision. `all` false = desktop collapsed row, capped.
@@ -348,7 +348,7 @@ function listHtml(d, kind, all) {
   return `<div class="items k-${kind}">
     ${shown.map(i => itemHtml(i, nums)).join('')}
     ${hidden > 0 ? `<button type="button" class="more" data-toggle="${d.id}">+${hidden} more</button>` : ''}
-    <button type="button" class="add" data-add="${kind}" data-d="${d.id}">+ Add</button>
+    <button type="button" class="add" data-add="${kind}" data-creates="${kind}" data-opens="i-dlg" data-d="${d.id}">+ Add</button>
   </div>`;
 }
 
@@ -369,18 +369,19 @@ function rowHtml(d) {
       ${d.note ? `<div class="d-note">${esc(d.note)}</div>` : ''}
       <div class="m-body m-only">
         ${KINDS.map(k => `<div class="m-section k-${k.key}"><div class="m-label">${k.label}</div>${listHtml(d, k.key, true)}</div>`).join('')}
-        <div class="m-section"><button type="button" class="btn" data-edit="${d.id}">Edit decision</button></div>
+        <div class="m-section"><button type="button" class="btn" data-edit="${d.id}" data-opens="d-dlg">Edit decision</button></div>
       </div>
     </td>
     ${KINDS.map(k => `<td class="c-kind">${listHtml(d, k.key, open)}</td>`).join('')}
-    <td class="c-act"><button type="button" class="icon-btn" data-edit="${d.id}" aria-label="Edit decision" title="Edit decision" style="font-size:14px;width:32px;height:32px">✎</button></td>
+    <td class="c-act"><button type="button" class="icon-btn" data-edit="${d.id}" data-opens="d-dlg" aria-label="Edit decision" title="Edit decision" style="font-size:14px;width:32px;height:32px">✎</button></td>
   </tr>`;
 }
 
 function renderTable() {
+  els.tbody.dataset.context = `status:${ui.filter}`;
   const list = ui.filter === 'all' ? decisions : decisions.filter(d => d.status === ui.filter);
   if (!list.length) {
-    els.tbody.innerHTML = `<tr><td colspan="6"><div class="empty">${decisions.length ? 'No decisions with this status' : 'No decisions yet'}${decisions.length ? '' : '<br><button type="button" class="btn btn-primary" data-new>Add decision</button>'}</div></td></tr>`;
+    els.tbody.innerHTML = `<tr><td colspan="6"><div class="empty">${decisions.length ? 'No decisions with this status' : 'No decisions yet'}${decisions.length ? '' : '<br><button type="button" class="btn btn-primary" data-new data-creates="decision" data-opens="d-dlg">Add decision</button>'}</div></td></tr>`;
     return;
   }
   els.tbody.innerHTML = list.map(rowHtml).join('');
@@ -666,7 +667,7 @@ els.file.addEventListener('change', async () => {
 });
 
 // ── Init ────────────────────────────────────────────────────────────────────
-reload().catch(err => { console.error(err); toast(err?.message || 'Startup failed'); });
+reload().catch(err => { console.error(err); toast("Couldn't start the page: " + (err?.message || 'unknown error')); });
 
 // Tap outside a dialog to close. Dialogs have padding, so a click on it also targets
 // the <dialog>; the rect test tells padding (inside the box) from the backdrop (outside).

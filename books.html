@@ -267,16 +267,16 @@ dialog h2{font-size:16px;font-weight:600;margin-bottom:4px}
   <header>
     <h1>Books</h1>
     <div class="header-actions">
-      <button class="btn btn-primary add-btn" id="add-b" type="button">
+      <button class="btn btn-primary add-btn" id="add-b" type="button" data-creates="book" data-opens="b-dlg">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></svg>
         Add book
       </button>
-      <button class="icon-btn" id="menu-btn" type="button" aria-label="Data menu">⋯</button>
+      <button class="icon-btn" id="menu-btn" type="button" data-opens="menu" aria-label="Data menu">⋯</button>
     </div>
   </header>
 </div>
 
-<button class="fab-add" id="fab" type="button" aria-label="Add book">
+<button class="fab-add" id="fab" type="button" data-creates="book" data-opens="b-dlg" aria-label="Add book">
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="8" y1="3" x2="8" y2="13"/><line x1="3" y1="8" x2="13" y2="8"/></svg>
 </button>
 
@@ -300,11 +300,11 @@ dialog h2{font-size:16px;font-weight:600;margin-bottom:4px}
     <div class="tool-row">
       <div class="filters" id="filters"></div>
       <span class="count" id="count"></span>
-      <button class="btn" id="cols-btn" type="button">Columns</button>
+      <button class="btn" id="cols-btn" type="button" data-opens="cols-dlg">Columns</button>
     </div>
   </div>
   <div class="banner" id="banner" hidden><span id="banner-text"></span><button type="button" id="banner-clear">Show all</button></div>
-  <div class="table-container" id="table-view">
+  <div class="table-container" id="table-view" data-context="table">
     <table id="tbl">
       <thead>
         <tr>
@@ -325,12 +325,12 @@ dialog h2{font-size:16px;font-weight:600;margin-bottom:4px}
       <tbody id="tbody"></tbody>
     </table>
   </div>
-  <div class="scatter" id="scatter-view" hidden>
+  <div class="scatter" id="scatter-view" data-context="scatter" hidden>
     <div class="scatter-legend" id="scatter-legend"></div>
     <div id="scatter-chart"></div>
     <div class="scatter-note" id="scatter-note"></div>
   </div>
-  <div id="ideas-view" hidden>
+  <div id="ideas-view" data-context="ideas" hidden>
     <div class="tool-row ideas-head">
       <select id="idea-book" aria-label="Book"></select>
       <span class="count" id="idea-count"></span>
@@ -349,7 +349,7 @@ dialog h2{font-size:16px;font-weight:600;margin-bottom:4px}
 </main>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 
-<dialog id="b-dlg">
+<dialog id="b-dlg" data-testid="modal">
   <form method="dialog" id="b-form">
     <h2 id="b-dlg-title">Add book</h2>
     <div class="field"><label for="b-title">Title</label><input id="b-title" type="text" autocomplete="off" required></div>
@@ -386,23 +386,23 @@ dialog h2{font-size:16px;font-weight:600;margin-bottom:4px}
     <div class="field"><label class="check"><input id="b-ex" type="checkbox"> Ideas extracted</label></div>
     <div class="actions">
       <button type="button" class="danger" id="b-delete">Delete</button>
-      <button type="button" id="b-cancel">Cancel</button>
+      <button type="button" id="b-cancel" data-testid="modal-close">Cancel</button>
       <button type="submit" class="save">Save</button>
     </div>
   </form>
 </dialog>
 
-<dialog id="cols-dlg">
+<dialog id="cols-dlg" data-testid="modal">
   <h2>Columns</h2>
   <p class="hint">Pick what the table shows. Saved on this device.</p>
   <div id="cols-list" style="margin-top:8px"></div>
   <div class="actions">
     <button type="button" id="cols-all">Show all</button>
-    <button type="button" class="save" id="cols-done">Done</button>
+    <button type="button" class="save" id="cols-done" data-testid="modal-close">Done</button>
   </div>
 </dialog>
 
-<dialog id="menu">
+<dialog id="menu" data-testid="modal">
   <h2>Data</h2>
   <div class="menu">
     <button type="button" id="m-seed">Load starter books<small>Add the 20 starter books. Safe to repeat, your edits stay</small></button>
@@ -676,7 +676,7 @@ function rowHtml(b) {
   const scale = SCALES.find(s => s.key === b.scale);
   const ct = CTYPES.find(c => c.key === b.ctype);
   return `<tr class="b-row${b.extracted ? ' is-done' : ''}" data-row="${b.id}" title="Show this book's ideas">
-    <td class="c-title"><div class="b-head"><div class="b-name"><div class="b-title">${esc(b.title)}</div>${b.author ? `<div class="b-author">${esc(b.author)}</div>` : ''}</div><button type="button" class="icon-btn row-edit" data-edit="${b.id}" aria-label="Edit ${esc(b.title)}" title="Edit book">✎</button></div></td>
+    <td class="c-title"><div class="b-head"><div class="b-name"><div class="b-title">${esc(b.title)}</div>${b.author ? `<div class="b-author">${esc(b.author)}</div>` : ''}</div><button type="button" class="icon-btn row-edit" data-edit="${b.id}" data-opens="b-dlg" aria-label="Edit ${esc(b.title)}" title="Edit book">✎</button></div></td>
     <td class="c-domain col-domain">${b.domain ? `<span class="pill domain">${esc(b.domain)}</span>` : ''}</td>
     <td class="c-era col-era">${esc(b.era)}</td>
     <td class="c-kind col-kind"><span class="pill ${kind.key}">${kind.label}</span></td>
@@ -695,7 +695,7 @@ function renderTable(list) {
   if (!list.length) {
     els.tbody.innerHTML = books.length
       ? `<tr><td colspan="12"><div class="empty">No books match<br><button type="button" class="btn" data-clear>Clear filters</button></div></td></tr>`
-      : `<tr><td colspan="12"><div class="empty">No books yet<br><button type="button" class="btn btn-primary" data-new>Add book</button> <button type="button" class="btn" data-seed>Load 20 starter books</button></div></td></tr>`;
+      : `<tr><td colspan="12"><div class="empty">No books yet<br><button type="button" class="btn btn-primary" data-new data-creates="book" data-opens="b-dlg">Add book</button> <button type="button" class="btn" data-seed>Load 20 starter books</button></div></td></tr>`;
     return;
   }
   els.tbody.innerHTML = list.map(rowHtml).join('');
@@ -1252,7 +1252,7 @@ const setHeaderHeight = () => document.documentElement.style.setProperty('--hdr-
 setHeaderHeight();
 addEventListener('resize', setHeaderHeight);
 
-seedFirstRun().then(backfillLens).then(reload).catch(err => { console.error(err); toast(err?.message || 'Startup failed'); });
+seedFirstRun().then(backfillLens).then(reload).catch(err => { console.error(err); toast("Couldn't start the page: " + (err?.message || 'unknown error')); });
 
 // Tap outside a dialog to close. Dialogs have padding, so a click on it also targets
 // the <dialog>; the rect test tells padding (inside the box) from the backdrop (outside).
