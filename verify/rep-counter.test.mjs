@@ -166,6 +166,20 @@ test('body out of frame (all low visibility) for 5s mid-set, no phantom reps', (
   return `final=${r.count}`;
 });
 
+// Setup movement must not become the learned range: walk in from far and off-center for 3s, then do the set.
+// The first rep may be lost while the walk-in leaves the calibration tail.
+test('walking into position before the first rep does not block counting', () => {
+  const set = frames({ dur: 3 + 20.4, period: 2, amp: 0.25, delay: 3, noise: 0.008, seed: 24 });
+  const fr = set.map(f => {
+    if (f.t >= 3) return f;
+    const a = 1 - f.t / 3, at = (v, off) => 0.5 + (v - 0.5) * (1 - 0.5 * a) + off * a;
+    return { ...f, landmarks: f.landmarks.map(p => ({ ...p, x: at(p.x, 0.3), y: at(p.y, 0) })) };
+  });
+  const r = run(fr);
+  if (r.count < 9 || r.count > 10) throw new Error(`count ${r.count}, want 9..10`);
+  return `count=${r.count}`;
+});
+
 // ── report ──────────────────────────────────────────────────────────────────
 let failed = 0;
 for (const r of results) {

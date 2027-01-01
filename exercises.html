@@ -173,8 +173,6 @@ details li{margin-bottom:4px}
 .camview video,.camview canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .camview video{object-fit:contain}
 .camview.mirror video,.camview.mirror canvas{transform:scaleX(-1)}
-#camd[data-phase="go"] .camview{width:104px;margin:4px 0 0 auto}
-#camd[data-phase="rest"] .camview,#camd[data-phase="done"] .camview{display:none}
 .cam-msg{min-height:20px;margin-top:8px;font-size:13px;color:var(--text-muted);text-align:center}
 .cam-msg.err{color:var(--danger)}
 .cam-phase{text-align:center;font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin-top:10px}
@@ -396,7 +394,10 @@ details li{margin-bottom:4px}
 //  3. CALIBRATING: from the set start, every CAL_STEP_S, PCA over everything buffered finds the dominant direction
 //     of motion. Projecting onto it gives a 1D signal (units: torso lengths moved by the most-moving joint).
 //     The signal needs MIN_AMP swing and one full cycle. The cycles found are then credited at once,
-//     so the first rep still counts.
+//     so the first rep still counts. Walking into position or bending to the phone would swamp the reps, so when
+//     the whole buffer shows no cycle, only its last CAL_RECENT_S seconds are tried.
+//     A new lock is provisional until CONFIRM_REPS: if it goes STALE_S without a rep, it was probably learned
+//     from setup movement, so calibration restarts from the frames since the last rep.
 //  4. TRACKING: the direction, offset and levels are frozen (so a mid-set pause cannot re-aim the axis at noise).
 //     A rep counts when the signal leaves the start zone, reaches the far zone and comes back to the start zone
 //     (zones = outer ZONE_FRAC of the observed range, so a half swing or a wobble at the edge never counts).
@@ -415,6 +416,9 @@ const REP_CFG = {
   CAL_MAX_S: 20,      // longest calibration buffer
   CAL_MIN_S: 1,       // do not try to calibrate on less than this
   CAL_STEP_S: 0.25,   // calibration retry interval
+  CAL_RECENT_S: [12, 8, 5],   // shorter tails tried when the whole buffer shows no cycle
+  CONFIRM_REPS: 3,    // reps on one lock before it is trusted
+  STALE_S: 5,         // an untrusted lock with no rep for this long is dropped (reps slower than this are rare)
   CAL_CYCLES: 1,      // full cycles needed to calibrate (1 = fastest first rep, 2 = safer against one-off movements)
   MIN_AMP: 0.15,      // torso lengths: smaller swings are breathing/fidgeting and never count
   ZONE_FRAC: 0.35,    // outer share of the range that counts as "reached" an end. Higher = more lenient
@@ -461,6 +465,7 @@ class RepCounter {
     this.scale = null; this.lastT = null; this.u = null;
     this.model = null; this.trk = null; this.prevW = null;
     this.nextCal = 0; this.nextHealth = 0; this.driftSince = null;
+    this.lockReps = 0; this.lastRepT = 0;
   }
 
   state() { return { count: this.count, phase: this.phase, u: this.u, amp: this.trk ? this.trk.H - this.trk.L : null }; }
@@ -510,8 +515,9 @@ class RepCounter {
       if (t - this.buf[0].t >= c.CAL_MIN_S && t >= this.nextCal) { this.nextCal = t + c.CAL_STEP_S; this._calibrate(t); }
     } else {
       this.u = this._proj(this.model, fr.f);
-      if (this.trk.step(t, this.u)) this.count++;
-      if (t >= this.nextHealth) { this.nextHealth = t + c.HEALTH_S; this._health(t); }
+      if (this.trk.step(t, this.u)) { this.count++; this.lockReps++; this.lastRepT = t; }
+      if (this.lockReps < c.CONFIRM_REPS && t - this.lastRepT > c.STALE_S) this._recalibrate(this.lastRepT);
+      else if (t >= this.nextHealth) { this.nextHealth = t + c.HEALTH_S; this._health(t); }
     }
     return this.state();
   }
@@ -568,26 +574,41 @@ class RepCounter {
     return s * m.k;
   }
 
-  _calibrate() {
-    const c = this.c, buf = this.buf;
+  // Back to calibrating on the frames from "from" on. The count so far is kept.
+  _recalibrate(from) {
+    this.buf = this.buf.filter(x => x.t >= from);
+    this.phase = 'calibrating'; this.model = null; this.trk = null; this.driftSince = null; this.nextCal = 0;
+  }
+
+  _calibrate(now) {
+    if (this._lock(this.buf)) return;
+    for (const s of this.c.CAL_RECENT_S) {
+      if (now - this.buf[0].t > s && this._lock(this.buf.filter(x => now - x.t <= s))) return;
+    }
+  }
+
+  _lock(buf) {
+    const c = this.c;
     const fit = this._fit(buf, this.prevW);
-    if (!fit) return;
+    if (!fit) return false;
     const us = buf.map(x => this._proj(fit, x.f));
     const sorted = Float64Array.from(us).sort();
     const lo = repPct(sorted, 0.03), hi = repPct(sorted, 0.97);
-    if (hi - lo < c.MIN_AMP) return;
+    if (hi - lo < c.MIN_AMP) return false;
     const trk = new RepZones(c, lo, hi);
     let reps = 0;
     for (let i = 0; i < buf.length; i++) if (trk.step(buf[i].t, us[i])) reps++;
-    if (reps < c.CAL_CYCLES) return;
+    if (reps < c.CAL_CYCLES) return false;
     this.model = fit; this.trk = trk; this.prevW = fit.w;
     this.count += reps;
     this.phase = 'tracking';
     this.u = us[us.length - 1];
     this.driftSince = null;
-    this.nextHealth = buf[buf.length - 1].t + c.HEALTH_S;
     const t = buf[buf.length - 1].t;
+    this.nextHealth = t + c.HEALTH_S;
+    this.lockReps = reps; this.lastRepT = t;
     this.buf = buf.filter(x => t - x.t <= c.WINDOW_S);
+    return true;
   }
 
   _health(t) {
@@ -601,10 +622,8 @@ class RepCounter {
     if (!drift) { this.driftSince = null; return; }
     if (this.driftSince === null) this.driftSince = t;
     if (t - this.driftSince < c.LOST_S) return;
-    // Lost: calibrate again from the frames since the drift began. The count so far is kept.
-    const from = this.driftSince - 1;
-    this.buf = win.filter(x => x.t >= from);
-    this.phase = 'calibrating'; this.model = null; this.trk = null; this.driftSince = null; this.nextCal = 0;
+    // Lost: calibrate again from the frames since the drift began.
+    this._recalibrate(this.driftSince - 1);
   }
 }
 </script>
@@ -1173,8 +1192,6 @@ function camLoop() {
   camRaf = requestAnimationFrame(camLoop);
   const s = sess, v = $('cam-video');
   if (!s || !landmarker || v.readyState < 2 || v.currentTime === lastVT) return;
-  // Resting: skip detection to save battery, wake up a few seconds before the next set so the preview is live.
-  if (s.phase === 'rest' && (s.until - performance.now()) / 1000 > CAMX.READY_S + 1) return;
   if (s.phase === 'done') return;
   lastVT = v.currentTime;
   let lm = null;
