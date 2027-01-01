@@ -172,7 +172,7 @@ details li{margin-bottom:4px}
 .camlink{display:block;width:100%;text-align:left;margin-top:12px;padding:10px 12px;border-radius:var(--r);border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
 .camlink small{display:block;font-weight:400;color:var(--text-muted);font-size:12px}
 .camlink:active{opacity:.85}
-#camd{margin:0;width:100%;max-width:none;height:100dvh;max-height:100dvh;border:0;border-radius:0;
+#camd,#wud{margin:0;width:100%;max-width:none;height:100dvh;max-height:100dvh;border:0;border-radius:0;
   padding:calc(14px + env(safe-area-inset-top)) max(16px,calc((100% - 528px)/2)) calc(18px + env(safe-area-inset-bottom))}
 .camview{position:relative;margin:4px auto 0;width:min(100%,calc(40dvh*var(--ar,1.333)));aspect-ratio:var(--ar,1.333);background:#1a1917;border-radius:var(--r);overflow:hidden}
 .camview video,.camview canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -192,6 +192,30 @@ details li{margin-bottom:4px}
 .cam-opts .link{padding:8px 0}
 .stopbtn{background:var(--surface);color:var(--danger);border:1px solid var(--danger)}
 @media (max-height:700px){.camview{width:min(100%,calc(26dvh*var(--ar,1.333)))}.cam-big{font-size:clamp(90px,26dvh,150px)}.cam-phase{margin-top:6px}}
+
+/* Warm-up routine: a chain of countdowns that roll on by themselves */
+.wulink{margin-top:0}
+#wud .cam-big{font-size:clamp(100px,32vw,160px)}
+#wud .cam-target{font-size:16px;min-height:44px;padding:0 8px}
+#wud[data-phase="go"] .cam-big{color:var(--accent)}
+#wud[data-phase="gap"] .cam-big,#wud[data-phase="ready"] .cam-big,#wud.paused .cam-big{color:var(--text-muted)}
+.wu-row{background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:10px;margin-top:8px;display:grid;grid-template-columns:1fr 40px;gap:8px;align-items:center}
+.wu-sub{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.wu-sub input{width:76px;flex:none}
+.wu-sub span{color:var(--text-muted)}
+.wu-sub .icon-btn{margin-left:auto}
+.wu-row .icon-btn:disabled{opacity:.35}
+.wu-acts{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.wu-note{font-size:13px;color:var(--text-muted)}
+.wu-prog{display:flex;gap:4px;margin-top:6px}
+.wu-prog i{flex:1;height:4px;border-radius:2px;background:var(--border)}
+.wu-prog i.done{background:var(--accent)}
+.wu-prog i.on{background:var(--hot)}
+.wu-move{text-align:center;font-size:24px;font-weight:700;letter-spacing:-.3px;margin-top:6px;min-height:32px}
+.wu-side{text-align:center;font-size:18px;font-weight:600;color:var(--accent);min-height:26px}
+.wu-btns{display:flex;gap:8px;margin-top:14px}
+.wu-btns button{flex:1;padding:11px;border-radius:var(--r);border:1px solid var(--border);background:var(--bg);font-weight:500}
+@media (max-height:700px){#wud .cam-big{font-size:clamp(80px,22dvh,130px)}}
 
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--text);color:#fff;padding:10px 16px;border-radius:var(--r);font-size:13px;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;max-width:90vw;text-align:center;z-index:2000}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -233,6 +257,8 @@ details li{margin-bottom:4px}
       <div class="lbl">Quick log</div>
       <div class="chips" id="quick"></div>
     </section>
+
+    <button type="button" class="camlink wulink" id="wu-open" data-opens="wud"><span>Warm up</span><small id="wu-open-s"></small></button>
 
     <section class="card" aria-label="Body map">
       <div class="lbl">Pick a body part</div>
@@ -324,6 +350,42 @@ details li{margin-bottom:4px}
   </div>
   <button class="primary" id="cam-go" type="button">Start</button>
   <p class="cap" id="cam-priv" style="margin-top:10px">Runs on this device. Video is never saved or sent anywhere.</p>
+</dialog>
+
+<!-- Warm-up routine. Each move counts down, then rolls on to the next side or move. Closing any way acts as Stop. -->
+<dialog id="wud" data-testid="modal" aria-labelledby="wud-title">
+  <div class="dhead">
+    <div><h2 id="wud-title">Warm up</h2><div class="tot" id="wud-sub"></div></div>
+    <button class="icon-btn" id="wud-close" data-testid="modal-close" type="button" aria-label="Close">✕</button>
+  </div>
+  <div id="wu-edit">
+    <p class="wu-note">Each move counts down by itself, then rolls on. Moves marked each side do left, then right.</p>
+    <div id="wu-list"></div>
+    <div class="wu-acts">
+      <button class="link" id="wu-add" type="button">+ Add a move</button>
+      <button class="link" id="wu-reset" type="button">Reset to default</button>
+    </div>
+    <div class="cam-opts">
+      <div class="stepper"><span>Switch time</span>
+        <button class="icon-btn" id="wu-gap-dec" type="button" aria-label="Shorter switch time">−</button><b id="wu-gap-val"></b><button class="icon-btn" id="wu-gap-inc" type="button" aria-label="Longer switch time">+</button>
+      </div>
+      <span id="wu-total"></span>
+    </div>
+  </div>
+  <div id="wu-run" hidden>
+    <div class="wu-prog" id="wu-prog"></div>
+    <div class="cam-phase" id="wu-phase"></div>
+    <div class="wu-move" id="wu-move"></div>
+    <div class="wu-side" id="wu-side"></div>
+    <div class="cam-big" id="wu-big"></div>
+    <div class="cam-target" id="wu-target"></div>
+    <p class="cap" id="wu-hint" style="min-height:20px"></p>
+  </div>
+  <div class="wu-btns" id="wu-btns" hidden>
+    <button type="button" id="wu-pause">Pause</button>
+    <button type="button" id="wu-skip">Skip ›</button>
+  </div>
+  <button class="primary" id="wu-go" type="button">Start</button>
 </dialog>
 
 <!-- A day from week/month -->
@@ -660,6 +722,23 @@ if (ui.glyphMode !== 'side') ui.glyphMode = 'anim';
 if (!Number.isInteger(ui.rest) || ui.rest < 10 || ui.rest > 300) ui.rest = 60;
 if (ui.facing !== 'environment') ui.facing = 'user';
 
+// Warm-up routine: moves that count down one after another. sides 2 = left then right.
+const WU = { READY_S: 3, GAP_STEP: 5, GAP_MAX: 30, SECS_MIN: 5, SECS_MAX: 300, MOVES_MAX: 20 };
+const WU_DEFAULT = [
+  { id: 'cross-arm', name: 'Cross-body arm stretch', secs: 30, sides: 2, hint: 'Pull one arm straight across your chest with the other hand.' },
+  { id: 'elbow-pull', name: 'Overhead elbow pull', secs: 30, sides: 2, hint: 'Hold one elbow with the other hand and ease it back. Reach toward your shoulder blade.' },
+];
+function cleanWu(raw) {
+  const num = (v, lo, hi, d) => Number.isInteger(v) && v >= lo && v <= hi ? v : d;
+  const moves = Array.isArray(raw && raw.moves)
+    ? raw.moves.filter(m => m && typeof m.name === 'string').slice(0, WU.MOVES_MAX).map(m => ({
+        id: typeof m.id === 'string' && m.id ? m.id : uuid(), name: m.name.slice(0, 40),
+        secs: num(m.secs, WU.SECS_MIN, WU.SECS_MAX, 30), sides: m.sides === 1 ? 1 : 2, hint: typeof m.hint === 'string' ? m.hint.slice(0, 200) : '' }))
+    : WU_DEFAULT.map(m => ({ ...m }));
+  return { moves, gap: num(raw && raw.gap, 0, WU.GAP_MAX, 5) };
+}
+ui.wu = cleanWu(ui.wu);
+
 function loadUi() { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch (e) { return {}; } }
 function saveUi() { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch (e) {} }
 
@@ -805,6 +884,8 @@ function renderToday() {
   }
   $('quick-sec').hidden = !seen.length;
   $('quick').innerHTML = seen.map(l => `<button type="button" class="chip" data-ex="${esc(l.exerciseId)}">${esc(nameOf(l))}</button>`).join('');
+
+  renderWuLink();
 
   // Map + part chips
   $('map').innerHTML = mapSVG(ui.part, donePartsFor(viewDate), true);
@@ -1001,6 +1082,7 @@ function leaveExercise() {
 }
 window.addEventListener('popstate', () => {
   if ($('camd').open && !history.state?.cam) $('camd').close();
+  if ($('wud').open && !history.state?.wu) $('wud').close();
   route();
 });
 $('ex-back').addEventListener('click', leaveExercise);
@@ -1113,7 +1195,7 @@ function audioUnlock() {
 }
 function audioRelease() {
   // Delayed so the finish tone is not cut off when the channel drops back to the ringer-switch category.
-  setTimeout(() => { if (!sess && keepAlive) keepAlive.pause(); }, 4000);
+  setTimeout(() => { if (!sess && !(wu && wu.phase !== 'done') && keepAlive) keepAlive.pause(); }, 4000);
 }
 function note(freq, at, dur, gain) {
   const o = actx.createOscillator(), o2 = actx.createOscillator(), g = actx.createGain(), g2 = actx.createGain();
@@ -1139,7 +1221,7 @@ async function wakeOn() {
   try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) { wake = null; }
 }
 function wakeOff() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && sess && sess.phase !== 'idle') wakeOn(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ((sess && sess.phase !== 'idle') || (wu && wu.started && wu.phase !== 'done'))) wakeOn(); });
 
 // Pose model: loaded once, on first use. GPU first, CPU if that fails.
 function loadPose() {
@@ -1413,6 +1495,195 @@ function applyResult(s) {
   toast(s.finished ? 'Done. Check the numbers, then Log it' : 'Stopped. Check the numbers, then Log it');
   $('exd-form').scrollIntoView({ block: 'center' });
 }
+
+// ── Warm-up routine ─────────────────────────────────────────────────────────
+// Moves (ui.wu.moves) become slots: a both-sides move is two slots, left then right. Each slot counts down, a tone
+// sounds, a short switch gap follows, then the next slot starts on its own. No logging: a warm-up is not a set.
+let wu = null;              // the running warm-up, null when the dialog is closed
+let wuTimer = 0;
+
+const wuSlots = moves => moves.flatMap(m => m.sides === 2 ? [{ m, side: 'Left side' }, { m, side: 'Right side' }] : [{ m, side: '' }]);
+const wuSecs = moves => moves.reduce((a, m) => a + m.secs * m.sides, 0);
+const wuTotal = () => { const { moves, gap } = ui.wu; return wuSecs(moves) + gap * Math.max(0, wuSlots(moves).length - 1); };
+const wuLeft = () => wu.paused ? Math.ceil(wu.remain / 1000) : Math.max(0, Math.ceil((wu.until - performance.now()) / 1000));
+const wuLabel = s => s.side ? `${s.m.name} · ${s.side}` : s.m.name;
+
+function renderWuLink() {
+  const n = ui.wu.moves.length;
+  $('wu-open-s').textContent = n ? `${n} ${n === 1 ? 'move' : 'moves'} · ${fmtSecs(wuTotal())}. Each counts down, then rolls to the next` : 'No moves yet. Tap to add some';
+}
+
+function renderWuEdit() {
+  const { moves, gap } = ui.wu;
+  $('wu-list').innerHTML = moves.length ? moves.map((m, i) => `<div class="wu-row" data-i="${i}">
+      <input data-f="name" value="${esc(m.name)}" maxlength="40" placeholder="Move name" aria-label="Move name">
+      <button type="button" class="icon-btn" data-act="del" aria-label="Remove ${esc(m.name)}">✕</button>
+      <div class="wu-sub">
+        <input data-f="secs" type="number" inputmode="numeric" min="${WU.SECS_MIN}" max="${WU.SECS_MAX}" step="1" value="${m.secs}" aria-label="Seconds">
+        <span>s</span>
+        <button type="button" class="chip${m.sides === 2 ? ' on' : ''}" data-act="sides" aria-pressed="${m.sides === 2}">Each side</button>
+        <button type="button" class="icon-btn" data-act="up" aria-label="Move up"${i === 0 ? ' disabled' : ''}>↑</button>
+      </div>
+    </div>`).join('') : '<div class="empty">No moves yet</div>';
+  $('wu-add').disabled = moves.length >= WU.MOVES_MAX;
+  $('wu-gap-val').textContent = gap ? `${gap}s` : 'Off';
+  $('wu-total').textContent = moves.length ? `Total ${fmtSecs(wuTotal())}` : '';
+  $('wud-sub').textContent = moves.length ? `${moves.length} ${moves.length === 1 ? 'move' : 'moves'} · ${fmtSecs(wuTotal())}` : '';
+}
+function wuEditStart() { renderWuEdit(); renderWuLink(); saveUi(); }
+
+function renderWu() {
+  const w = wu;
+  if (!w) return;
+  const idle = w.phase === 'idle', done = w.phase === 'done';
+  const d = $('wud');
+  d.dataset.phase = w.phase;
+  d.classList.toggle('paused', w.paused);
+  $('wu-edit').hidden = !idle;
+  $('wu-run').hidden = idle;
+  $('wu-btns').hidden = idle || done;
+  const go = $('wu-go');
+  go.textContent = idle ? 'Start' : done ? 'Close' : 'Stop';
+  go.classList.toggle('stopbtn', !idle && !done);
+  if (idle) { renderWuEdit(); return; }
+
+  const n = w.slots.length, slot = w.slots[w.i], next = w.slots[w.i + 1];
+  $('wu-prog').innerHTML = w.slots.map((_, i) => `<i class="${done || i < w.i ? 'done' : i === w.i ? 'on' : ''}"></i>`).join('');
+  let phase = '', name = '', side = '', big = '', target = '', hint = '';
+  if (done) { phase = 'Done'; big = '✓'; target = `${fmtSecs(wuSecs(ui.wu.moves))} of stretching`; }
+  else if (w.phase === 'ready') { phase = 'Get ready'; name = slot.m.name; side = slot.side; big = String(wuLeft()); target = 'First up'; hint = slot.m.hint; }
+  else if (w.phase === 'go') { phase = 'Hold'; name = slot.m.name; side = slot.side; big = String(wuLeft()); target = next ? `Next: ${wuLabel(next)}` : 'Last one'; hint = slot.m.hint; }
+  else { phase = slot.m === w.slots[w.i - 1].m ? 'Switch' : 'Next move'; name = slot.m.name; side = slot.side; big = String(wuLeft()); target = 'Get in position'; hint = slot.m.hint; }
+  if (w.paused) phase = 'Paused';
+  $('wud-sub').textContent = done ? 'Done' : `${w.i + 1} of ${n}`;
+  $('wu-phase').textContent = phase;
+  $('wu-move').textContent = name;
+  $('wu-side').textContent = side;
+  $('wu-big').textContent = big;
+  $('wu-target').textContent = target;
+  $('wu-hint').textContent = hint;
+  $('wu-pause').textContent = w.paused ? 'Resume' : 'Pause';
+}
+
+function wuOpen() {
+  wu = { phase: 'idle', started: false, slots: [], i: 0, until: 0, tickAt: 0, paused: false, remain: 0 };
+  renderWu();
+  $('wud').showModal();
+  history.pushState({ ...history.state, wu: true }, '');
+}
+function wuSlotGo() {
+  wu.phase = 'go'; wu.until = performance.now() + wu.slots[wu.i].m.secs * 1000; wu.tickAt = 0;
+  renderWu();
+}
+function wuFinish() {
+  play('done');
+  wu.phase = 'done'; wu.paused = false;
+  clearInterval(wuTimer); wuTimer = 0;
+  wakeOff();
+  renderWu();
+}
+function wuSlotEnd() {
+  if (wu.i >= wu.slots.length - 1) { wuFinish(); return; }
+  play('set');
+  wu.i++;
+  if (ui.wu.gap > 0) { wu.phase = 'gap'; wu.until = performance.now() + ui.wu.gap * 1000; wu.tickAt = 0; renderWu(); }
+  else wuSlotGo();
+}
+function wuTick() {
+  if (!wu || wu.paused) return;
+  const left = wuLeft();
+  if (left !== wu.tickAt) {
+    wu.tickAt = left;
+    if (left > 0 && left <= CAMX.TICK_FROM) play('tick');
+  }
+  if (left === 0) { if (wu.phase === 'go') wuSlotEnd(); else wuSlotGo(); return; }
+  renderWu();
+}
+function wuStart() {
+  const moves = ui.wu.moves;
+  if (!moves.length) { toast('Add a move first'); return; }
+  moves.forEach((m, i) => { if (!m.name.trim()) m.name = `Move ${i + 1}`; });
+  saveUi();
+  audioUnlock();
+  wakeOn();
+  wu.slots = wuSlots(moves); wu.i = 0; wu.started = true;
+  wu.phase = 'ready'; wu.until = performance.now() + WU.READY_S * 1000; wu.tickAt = 0;
+  wuTimer = setInterval(wuTick, 100);
+  renderWu();
+}
+function wuPause() {
+  if (!wu || !wu.started || wu.phase === 'done') return;
+  if (wu.paused) { wu.until = performance.now() + wu.remain; wu.paused = false; }
+  else { wu.remain = Math.max(0, wu.until - performance.now()); wu.paused = true; }
+  renderWu();
+}
+function wuSkip() {
+  if (!wu || !wu.started || wu.phase === 'done') return;
+  wu.paused = false;
+  if (wu.phase === 'go') {
+    if (wu.i >= wu.slots.length - 1) { wuFinish(); return; }
+    wu.i++;
+  }
+  wuSlotGo();       // skipping a get-ready or switch gap starts that slot now
+}
+
+$('wu-open').addEventListener('click', wuOpen);
+$('wu-go').addEventListener('click', () => {
+  if (!wu) return;
+  if (wu.phase === 'idle') wuStart();
+  else $('wud').close();                          // Stop, or Close once done
+});
+$('wud-close').addEventListener('click', () => $('wud').close());
+$('wu-pause').addEventListener('click', wuPause);
+$('wu-skip').addEventListener('click', wuSkip);
+$('wu-gap-dec').addEventListener('click', () => { ui.wu.gap = Math.max(0, ui.wu.gap - WU.GAP_STEP); wuEditStart(); });
+$('wu-gap-inc').addEventListener('click', () => { ui.wu.gap = Math.min(WU.GAP_MAX, ui.wu.gap + WU.GAP_STEP); wuEditStart(); });
+$('wu-add').addEventListener('click', () => {
+  if (ui.wu.moves.length >= WU.MOVES_MAX) return;
+  ui.wu.moves.push({ id: uuid(), name: '', secs: 30, sides: 2, hint: '' });
+  wuEditStart();
+  const rows = $('wu-list').querySelectorAll('[data-f="name"]');
+  rows[rows.length - 1].focus();
+});
+$('wu-reset').addEventListener('click', () => { ui.wu = cleanWu(null); wuEditStart(); toast('Back to the default routine'); });
+$('wu-list').addEventListener('input', e => {
+  const f = e.target.dataset.f, row = e.target.closest('[data-i]');
+  if (!f || !row) return;
+  const m = ui.wu.moves[+row.dataset.i];
+  if (f === 'name') m.name = e.target.value.slice(0, 40);
+  else { const v = intIn(e.target.value, WU.SECS_MIN, WU.SECS_MAX); if (v === null) return; m.secs = v; }
+  saveUi();
+  $('wu-total').textContent = `Total ${fmtSecs(wuTotal())}`;
+  $('wud-sub').textContent = `${ui.wu.moves.length} ${ui.wu.moves.length === 1 ? 'move' : 'moves'} · ${fmtSecs(wuTotal())}`;
+});
+// A seconds value left empty or out of range snaps back on blur.
+$('wu-list').addEventListener('change', e => {
+  const row = e.target.closest('[data-i]');
+  if (!row || e.target.dataset.f !== 'secs') return;
+  e.target.value = ui.wu.moves[+row.dataset.i].secs;
+});
+$('wu-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'), row = e.target.closest('[data-i]');
+  if (!b || !row) return;
+  const moves = ui.wu.moves, i = +row.dataset.i;
+  if (b.dataset.act === 'del') moves.splice(i, 1);
+  else if (b.dataset.act === 'sides') moves[i].sides = moves[i].sides === 2 ? 1 : 2;
+  else if (b.dataset.act === 'up' && i > 0) [moves[i - 1], moves[i]] = [moves[i], moves[i - 1]];
+  wuEditStart();
+});
+$('wud').addEventListener('close', () => {
+  if (history.state?.wu) history.back();    // closed by a button, not by Back: drop the session's history entry
+  const w = wu;
+  wu = null;
+  clearInterval(wuTimer); wuTimer = 0;
+  wakeOff();
+  audioRelease();
+  // Moves left unnamed get a name so the running screen never shows a blank.
+  ui.wu.moves.forEach((m, i) => { if (!m.name.trim()) m.name = `Move ${i + 1}`; });
+  saveUi();
+  renderWuLink();
+  if (w && w.started && w.phase !== 'done') toast('Stopped');
+});
 
 // ── Edit dialog ─────────────────────────────────────────────────────────────
 function openEdit(id) {
