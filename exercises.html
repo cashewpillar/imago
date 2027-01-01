@@ -24,6 +24,9 @@ textarea{resize:vertical;min-height:44px}
 header{position:sticky;top:0;z-index:10;background:var(--surface);border-bottom:1px solid var(--border)}
 .bar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px}
 .bar h1{font-size:17px;font-weight:600;letter-spacing:-.3px}
+#ex-back{margin:0 10px 0 0;flex:0 0 40px}
+#ex-back+h1{flex:1;min-width:0}
+.tabs[hidden]{display:none}
 .icon-btn{background:none;border:1px solid var(--border);border-radius:var(--r);width:40px;height:40px;font-size:20px;line-height:1;color:var(--text-muted)}
 .icon-btn:active{background:var(--bg)}
 .tabs{display:flex;gap:4px;padding:0 16px 10px;max-width:560px;margin:0 auto}
@@ -169,7 +172,9 @@ details li{margin-bottom:4px}
 .camlink{display:block;width:100%;text-align:left;margin-top:12px;padding:10px 12px;border-radius:var(--r);border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
 .camlink small{display:block;font-weight:400;color:var(--text-muted);font-size:12px}
 .camlink:active{opacity:.85}
-.camview{position:relative;margin:4px auto 0;width:min(100%,calc(34dvh*var(--ar,1.333)));aspect-ratio:var(--ar,1.333);background:#1a1917;border-radius:var(--r);overflow:hidden}
+#camd{margin:0;width:100%;max-width:none;height:100dvh;max-height:100dvh;border:0;border-radius:0;
+  padding:calc(14px + env(safe-area-inset-top)) max(16px,calc((100% - 528px)/2)) calc(18px + env(safe-area-inset-bottom))}
+.camview{position:relative;margin:4px auto 0;width:min(100%,calc(40dvh*var(--ar,1.333)));aspect-ratio:var(--ar,1.333);background:#1a1917;border-radius:var(--r);overflow:hidden}
 .camview video,.camview canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .camview video{object-fit:contain}
 .camview.mirror video,.camview.mirror canvas{transform:scaleX(-1)}
@@ -203,7 +208,8 @@ details li{margin-bottom:4px}
 <body>
 <header>
   <div class="bar">
-    <h1>Exercises</h1>
+    <button class="icon-btn" id="ex-back" type="button" aria-label="Back" hidden>‹</button>
+    <h1 id="title">Exercises</h1>
     <button class="icon-btn" id="burger" data-opens="drawer" type="button" aria-label="Dev menu">☰</button>
   </div>
   <nav class="tabs" aria-label="View">
@@ -270,35 +276,31 @@ details li{margin-bottom:4px}
     <div class="stats" id="m-stats"></div>
     <div class="mgrid" id="m-grid"></div>
   </div>
-</main>
 
-<!-- Exercise: glyph, steps, log form -->
-<dialog id="exd" data-testid="modal">
-  <div class="dhead">
-    <div>
-      <h2 id="exd-name"></h2>
+  <!-- One exercise: glyph, steps, log form. Routed by #ex/<id> so Back returns to the list. -->
+  <div class="view" id="v-ex" hidden>
+    <section class="card">
       <div class="tags" id="exd-tags"></div>
-    </div>
-    <button class="icon-btn" id="exd-close" data-testid="modal-close" type="button" aria-label="Close">✕</button>
+      <div id="exd-glyph"></div>
+      <div class="cap" id="exd-cap"></div>
+      <div style="text-align:center" id="exd-gmode"></div>
+      <button type="button" class="camlink" id="exd-cam" data-opens="camd"><span id="exd-cam-t">Count with camera</span><small id="exd-cam-s">Prop your phone up, do the set in silence, hear one tone at the end</small></button>
+      <form id="exd-form" autocomplete="off">
+        <div class="row">
+          <div><label for="f-date">Date</label><input id="f-date" type="date" required></div>
+        </div>
+        <div class="row">
+          <div><label for="f-sets">Sets</label><input id="f-sets" type="number" inputmode="numeric" min="1" max="999" step="1" required></div>
+          <div id="f-reps-wrap"><label for="f-reps">Reps</label><input id="f-reps" type="number" inputmode="numeric" min="1" max="999" step="1"></div>
+          <div id="f-secs-wrap" hidden><label for="f-secs">Seconds</label><input id="f-secs" type="number" inputmode="numeric" min="1" max="3600" step="1"></div>
+        </div>
+        <div class="field"><textarea id="f-note" rows="2" placeholder="Note (optional)" aria-label="Note"></textarea></div>
+        <button class="primary" type="submit">Log it</button>
+      </form>
+      <details id="exd-how"><summary>How to</summary><ol id="exd-steps"></ol></details>
+    </section>
   </div>
-  <div id="exd-glyph"></div>
-  <div class="cap" id="exd-cap"></div>
-  <div style="text-align:center" id="exd-gmode"></div>
-  <button type="button" class="camlink" id="exd-cam" data-opens="camd"><span id="exd-cam-t">Count with camera</span><small id="exd-cam-s">Prop your phone up, do the set in silence, hear one tone at the end</small></button>
-  <form id="exd-form" autocomplete="off">
-    <div class="row">
-      <div><label for="f-date">Date</label><input id="f-date" type="date" required></div>
-    </div>
-    <div class="row">
-      <div><label for="f-sets">Sets</label><input id="f-sets" type="number" inputmode="numeric" min="1" max="999" step="1" required></div>
-      <div id="f-reps-wrap"><label for="f-reps">Reps</label><input id="f-reps" type="number" inputmode="numeric" min="1" max="999" step="1"></div>
-      <div id="f-secs-wrap" hidden><label for="f-secs">Seconds</label><input id="f-secs" type="number" inputmode="numeric" min="1" max="3600" step="1"></div>
-    </div>
-    <div class="field"><textarea id="f-note" rows="2" placeholder="Note (optional)" aria-label="Note"></textarea></div>
-    <button class="primary" type="submit">Log it</button>
-  </form>
-  <details id="exd-how"><summary>How to</summary><ol id="exd-steps"></ol></details>
-</dialog>
+</main>
 
 <!-- Camera counter / hold timer session. Sits on top of the exercise dialog; closing it in any way acts as Stop. -->
 <dialog id="camd" data-testid="modal" aria-labelledby="camd-name">
@@ -802,7 +804,7 @@ function renderToday() {
     if (!seen.some(s => s.exerciseId === l.exerciseId) && EX.has(l.exerciseId)) seen.push(l);
   }
   $('quick-sec').hidden = !seen.length;
-  $('quick').innerHTML = seen.map(l => `<button type="button" class="chip" data-opens="exd" data-ex="${esc(l.exerciseId)}">${esc(nameOf(l))}</button>`).join('');
+  $('quick').innerHTML = seen.map(l => `<button type="button" class="chip" data-ex="${esc(l.exerciseId)}">${esc(nameOf(l))}</button>`).join('');
 
   // Map + part chips
   $('map').innerHTML = mapSVG(ui.part, donePartsFor(viewDate), true);
@@ -821,7 +823,7 @@ function renderToday() {
     const tags = [`<span class="tag">${esc(e.level)}</span>`, `<span class="tag">${esc(e.equipment)}</span>`];
     if (e.mode === 'hold') tags.push('<span class="tag hot">hold</span>');
     return `<div class="exc" data-ex="${esc(e.id)}">
-      <button type="button" class="exc-open" data-opens="exd" data-ex="${esc(e.id)}">
+      <button type="button" class="exc-open" data-ex="${esc(e.id)}">
         <div class="exc-head"><span class="exc-name">${esc(e.name)}</span>${done}</div>
         <div class="tags">${tags.join('')}</div>
       </button>
@@ -853,9 +855,9 @@ function applyGlyphMode() { document.body.classList.toggle('gm-anim', ui.glyphMo
 function setGlyphMode(m) {
   ui.glyphMode = m === 'anim' ? 'anim' : 'side';
   saveUi(); applyGlyphMode(); renderAll();
-  if ($('exd').open && exCur) paintExdGlyph();
+  if (exShown) paintExdGlyph();
 }
-REDUCED.addEventListener('change', () => { applyGlyphMode(); renderAll(); if ($('exd').open && exCur) paintExdGlyph(); });
+REDUCED.addEventListener('change', () => { applyGlyphMode(); renderAll(); if (exShown) paintExdGlyph(); });
 
 function entryHTML(l) {
   return `<button type="button" class="entry" data-opens="edd" data-id="${l.id}">
@@ -912,7 +914,7 @@ function renderMonth() {
 // ── Render dispatch ─────────────────────────────────────────────────────────
 function renderAll() {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === ui.view));
-  for (const v of ['today', 'week', 'month']) $('v-' + v).hidden = ui.view !== v;
+  for (const v of ['today', 'week', 'month']) $('v-' + v).hidden = exShown || ui.view !== v;
   if (ui.view === 'today') renderToday();
   else if (ui.view === 'week') renderWeek();
   else renderMonth();
@@ -965,19 +967,53 @@ $('ex-list').addEventListener('click', e => {
 $('quick').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (b) openExercise(b.dataset.ex); });
 $('day-log').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) openEdit(b.dataset.id); });
 
-// ── Exercise dialog ─────────────────────────────────────────────────────────
+// ── Exercise page ───────────────────────────────────────────────────────────
+// History: list -> #ex/<id> -> camera session. Back steps out one level at a time.
+let exShown = false, listScroll = 0;
+history.scrollRestoration = 'manual';
+const hashEx = () => EX.get(location.hash.startsWith('#ex/') ? decodeURIComponent(location.hash.slice(4)) : '');
+
+// Make the screen match the URL. The form is filled only on entry, so typed values survive the camera round trip.
+function route() {
+  const e = hashEx();
+  if (!e && location.hash) history.replaceState(null, '', location.pathname + location.search);
+  if (e ? exShown && exCur === e : !exShown) return;
+  if (e && !exShown) listScroll = window.scrollY;
+  exShown = !!e;
+  $('v-ex').hidden = !e;
+  $('ex-back').hidden = !e;
+  $('burger').hidden = !!e;
+  document.querySelector('.tabs').hidden = !!e;
+  $('title').textContent = e ? e.name : 'Exercises';
+  if (e) fillExercise(e);
+  renderAll();
+  window.scrollTo(0, e ? 0 : listScroll);
+}
+function openExercise(id) {
+  if (!EX.has(id)) return;
+  history.pushState({ pushed: true }, '', '#ex/' + encodeURIComponent(id));
+  route();
+}
+function leaveExercise() {
+  if (history.state?.pushed) { history.back(); return; }   // popstate routes
+  history.replaceState(null, '', location.pathname + location.search);
+  route();
+}
+window.addEventListener('popstate', () => {
+  if ($('camd').open && !history.state?.cam) $('camd').close();
+  route();
+});
+$('ex-back').addEventListener('click', leaveExercise);
+
 function lastLogOf(id) {
   for (let i = logs.length - 1; i >= 0; i--) if (logs[i].exerciseId === id) return logs[i];
   return null;
 }
 
-function openExercise(id) {
-  const last = lastLogOf(id);
-  const e = EX.get(id);
-  if (!e) return;
+function fillExercise(e) {
+  const last = lastLogOf(e.id);
   exCur = e;
   const hold = e.mode === 'hold';
-  $('exd-name').textContent = e.name;
   const tags = [`<span class="tag hot">${esc(PARTS.get(e.part).label)}</span>`];
   if (e.level) tags.push(`<span class="tag">${esc(e.level)}</span>`);
   if (e.equipment) tags.push(`<span class="tag">${esc(e.equipment)}</span>`);
@@ -999,7 +1035,6 @@ function openExercise(id) {
   $('f-note').value = '';
   $('exd-cam-t').textContent = hold ? 'Time it' : 'Count with camera';
   $('exd-cam-s').textContent = hold ? 'Countdown timer, a tone when each hold ends' : 'Prop your phone up, do the set in silence, hear one tone at the end';
-  $('exd').showModal();
 }
 
 function paintExdGlyph() {
@@ -1010,8 +1045,6 @@ function paintExdGlyph() {
   $('exd-gmode').innerHTML = gmodeHTML(e);
 }
 $('exd-gmode').addEventListener('click', e => { const g = e.target.closest('[data-gmode]'); if (g) setGlyphMode(g.dataset.gmode); });
-
-$('exd-close').addEventListener('click', () => $('exd').close());
 
 $('exd-form').addEventListener('submit', async ev => {
   ev.preventDefault();
@@ -1030,9 +1063,10 @@ $('exd-form').addEventListener('submit', async ev => {
   if (reps !== null) ui.reps = reps;
   if (seconds !== null) ui.seconds = seconds;
   saveUi();
-  $('exd').close();
+  const name = exCur.name;
+  leaveExercise();
   await reload();
-  toast(`Logged ${exCur.name} · ${amount(row)}${date !== viewDate ? ` on ${fmtShort(date)}` : ''}`);
+  toast(`Logged ${name} · ${amount(row)}${date !== viewDate ? ` on ${fmtShort(date)}` : ''}`);
 });
 
 // ── Camera counter session ──────────────────────────────────────────────────
@@ -1252,6 +1286,7 @@ function openCam() {
   camMsg('');
   renderSess();
   $('camd').showModal();
+  history.pushState({ ...history.state, cam: true }, '');
   if (!hold) startCamera();
 }
 $('exd-cam').addEventListener('click', openCam);
@@ -1351,6 +1386,7 @@ $('cam-flip').addEventListener('click', () => {
 
 // Every way out ends here: release camera, loop, timers, wake lock, then hand the numbers to the log form.
 $('camd').addEventListener('close', () => {
+  if (history.state?.cam) history.back();   // closed by a button, not by Back: drop the session's history entry
   const s = sess;
   sess = null;
   clearInterval(camTimer); camTimer = 0;
@@ -1552,6 +1588,8 @@ document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e =
 applyGlyphMode();
 (async () => {
   await reload();
+  if (history.state?.cam) history.back();   // refreshed mid-session
+  route();
 })().catch(err => { console.error(err); toast("Couldn't start the page: " + (err?.message || 'unknown error')); });
 </script>
   <script src="pwa-register.js"></script>

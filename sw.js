@@ -1,4 +1,4 @@
-const CACHE_NAME = 'imago-shell-v17';
+const CACHE_NAME = 'imago-shell-v18';
 // Vendored pose model (vendor/, about 15 MB). Own cache so a CACHE_NAME bump does not force a re-download.
 // Bump this name only when the vendored files change.
 const VENDOR_CACHE = 'imago-vendor-v1';
